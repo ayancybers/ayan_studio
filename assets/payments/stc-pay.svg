@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="164" height="48" viewBox="0 0 164 48" role="img" aria-label="STC Pay">
+  <rect x="0.5" y="0.5" width="163" height="47" rx="9" fill="#fff" stroke="#e7e2ee"/>
+  <path d="M14 14h6v20h-6zM23 10h6v24h-6zM32 17h6v17h-6z" fill="#4F008C"/>
+  <text x="46" y="32" fill="#4F008C" font-family="Arial,sans-serif" font-size="22" font-weight="800">stc</text>
+  <text x="91" y="31" fill="#6A20A8" font-family="Arial,sans-serif" font-size="18" font-weight="700">pay</text>
+</svg>

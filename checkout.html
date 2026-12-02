@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080d12">
+  <meta name="robots" content="noindex,nofollow">
+  <title>الدفع الآمن | Ayan Photography</title>
+<link rel="stylesheet" href="styles.css?v=72">
+  <style>
+    .checkout-wrap{max-width:760px;margin:0 auto;padding:70px 16px 110px}.checkout-card{padding:28px;border:1px solid rgba(120,170,230,.22);border-radius:28px;background:linear-gradient(145deg,rgba(15,29,48,.98),rgba(5,14,26,.98));box-shadow:0 24px 80px rgba(0,0,0,.18)}
+    .checkout-logo{width:74px;height:74px;display:block;object-fit:contain;margin:0 auto 18px}.checkout-kicker{text-align:center;color:#75b2ff;font-size:11px;font-weight:800;letter-spacing:.16em}.checkout-title{text-align:center;margin:8px 0;font-size:clamp(28px,6vw,42px)}.checkout-sub{text-align:center;color:var(--text-secondary);line-height:1.8;margin:0 auto 26px;max-width:560px}.checkout-demo{display:none;margin:0 0 18px;padding:13px 15px;border-radius:15px;background:rgba(255,190,50,.10);border:1px solid rgba(255,190,50,.22);color:#ffd77a;font-size:12px;line-height:1.7}.checkout-demo.show{display:block}.checkout-summary{display:grid;gap:10px;padding:20px;border-radius:20px;background:rgba(255,255,255,.035);border:1px solid rgba(132,178,232,.13)}.checkout-row{display:flex;justify-content:space-between;gap:20px;font-size:13px}.checkout-row span{color:var(--text-secondary)}.checkout-row.total{padding-top:13px;margin-top:4px;border-top:1px dashed rgba(132,178,232,.18);font-size:17px}.checkout-row.total strong{color:var(--brand);font-size:24px}.checkout-customer{display:grid;gap:8px;margin:18px 0;padding:17px;border-radius:18px;background:rgba(255,255,255,.025)}.checkout-customer div{display:flex;justify-content:space-between;gap:18px;font-size:12px}.checkout-customer span{color:var(--text-secondary)}.checkout-actions{display:grid;gap:10px;margin-top:20px}.checkout-actions button{width:100%;min-height:54px}.checkout-back{text-align:center;margin-top:13px}.checkout-back a{color:var(--text-secondary);text-decoration:none}.checkout-error{display:none;margin-top:14px;padding:13px 15px;border-radius:14px;background:rgba(255,75,75,.10);border:1px solid rgba(255,75,75,.2);color:#ffb5b5;font-size:12px;line-height:1.7;white-space:pre-wrap}.checkout-error.show{display:block}.checkout-secure{text-align:center;color:var(--muted);font-size:10px;margin-top:18px}.checkout-status{display:none;text-align:center;padding:16px;color:var(--text-secondary)}
+  
+    .payment-brand{height:24px;width:auto;max-width:88px;display:block}
+    .payment-brand--large{height:30px;max-width:120px;display:block;object-fit:contain}
+
+    .payment-selector{margin-top:18px;padding:18px;border:1px solid rgba(132,178,232,.14);border-radius:20px;background:rgba(255,255,255,.025)}
+    .payment-selector-title{text-align:center;color:var(--text-secondary);font-size:12px;font-weight:900;margin-bottom:12px}
+    .payment-category-menu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+    .payment-category-tab{display:grid;gap:4px;text-align:start;padding:12px 14px;border-radius:14px;border:1px solid rgba(132,178,232,.15);background:rgba(255,255,255,.035);color:#eef5ff;cursor:pointer;transition:border-color .18s ease,background .18s ease}
+    .payment-category-tab strong{font-size:12px}.payment-category-tab small{font-size:9px;color:#91a2b8;line-height:1.5}
+    .payment-category-tab[aria-selected="true"]{border-color:rgba(117,178,255,.58);background:rgba(77,150,255,.10);box-shadow:0 8px 25px rgba(31,102,211,.10)}
+    .payment-category-tab:disabled{opacity:.5;cursor:not-allowed}.payment-choice-panel[hidden]{display:none}
+    .payment-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .payment-choice{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;text-align:start;width:100%;padding:13px 14px;border-radius:15px;border:1px solid rgba(132,178,232,.15);background:rgba(255,255,255,.035);color:#eef5ff;cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+    .payment-choice:hover{transform:translateY(-1px)}
+    .payment-choice:disabled{opacity:.58;cursor:not-allowed;transform:none}
+    .payment-choice.selected{border-color:rgba(117,178,255,.58);background:rgba(77,150,255,.08);box-shadow:0 8px 25px rgba(31,102,211,.12)}
+    .payment-choice-icon{display:flex;align-items:center;gap:7px;min-width:68px;justify-content:center}.payment-choice-icon b{font-size:11px}
+    .payment-choice-icon .payment-brand{height:25px;max-width:58px}
+    .payment-choice-icon .payment-brand--stc{width:82px;max-width:82px;height:32px}
+    .payment-choice-copy{display:grid;gap:2px}.payment-choice-copy strong{font-size:12px}.payment-choice-copy small{font-size:9px;color:#91a2b8;line-height:1.4}.payment-choice-price{font-size:12px;font-weight:900;white-space:nowrap}
+    .payment-card-choice{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr minmax(185px,auto) auto;align-items:center;gap:14px;padding:13px 14px;border-radius:15px;border:1px solid rgba(132,178,232,.15);background:rgba(255,255,255,.035);transition:border-color .18s ease,background .18s ease}
+    .payment-card-choice.selected{border-color:rgba(117,178,255,.58);background:rgba(77,150,255,.08);box-shadow:0 8px 25px rgba(31,102,211,.12)}
+    .payment-card-origin{width:100%;min-height:38px;padding:0 10px;border-radius:10px;border:1px solid rgba(132,178,232,.18);background:#101c27;color:#eef5ff;font:inherit;font-size:10px;outline:none}
+    .payment-card-origin:focus{border-color:rgba(117,178,255,.58)}.payment-card-choice.is-disabled{opacity:.58}
+    .payment-fee-note{text-align:center;color:var(--muted);font-size:9px;line-height:1.7;margin-top:11px}
+    .payment-note{text-align:center;color:var(--muted);font-size:9px;line-height:1.6;margin-top:10px}
+    .invoice-email-wrap{display:block;margin-top:16px}.tabby-email-wrap label{display:block;font-size:10px;color:var(--text-secondary);margin:0 0 6px}.checkout-email{width:100%;height:46px;padding:0 13px;border-radius:13px;border:1px solid rgba(132,178,232,.16);background:rgba(255,255,255,.035);color:#eef5ff;outline:none}.checkout-email:focus{border-color:rgba(117,178,255,.58)}
+    @media(max-width:620px){.payment-choice-grid{grid-template-columns:1fr}.payment-choice{grid-template-columns:auto 1fr auto}.payment-card-choice{grid-template-columns:auto 1fr auto}.payment-card-origin{grid-column:1/-1;grid-row:2}.payment-card-choice .payment-choice-price{grid-column:3;grid-row:1}.payment-category-tab{padding:10px}.payment-category-tab strong{font-size:10px}.payment-category-tab small{font-size:8px}}
+
+</style>
+  <link rel="stylesheet" href="refresh.css?v=148">
+</head>
+<body class="booking-page checkout-page" data-theme="relax">
+  <div class="ambient" aria-hidden="true"><span></span><span></span></div>
+  <div class="page-shell">
+    <header class="site-header"><div class="container navbar">
+      <a class="brand" href="index.html"><img class="brand-mark" src="assets/ayan-loader-logo.webp?v=2" alt="Ayan Photography"><div class="brand-copy"><strong>AYAN</strong><span>Automotive Photography</span></div></a>
+      <div class="nav-actions"><a class="btn btn-primary" href="booking.html" data-checkout-key="editBooking">تعديل الطلب</a></div>
+    </div></header>
+    <main class="checkout-wrap">
+      <section class="checkout-card">
+        <img class="checkout-logo" src="assets/ayan-loader-logo.webp?v=2" alt="Ayan Photography">
+        <div class="checkout-kicker">SECURE CHECKOUT</div>
+        <h1 class="checkout-title" data-checkout-key="title">مراجعة الطلب والدفع</h1>
+        <p class="checkout-sub" data-checkout-key="subtitle">راجع بياناتك والمبلغ النهائي قبل الانتقال إلى صفحة الدفع الآمنة.</p>
+        <div id="demoNotice" class="checkout-demo" data-checkout-key="demoNotice">وضع الدفع التجريبي مفعّل حاليًا. لن يتم تحصيل سعر الباقة الحقيقي أثناء الاختبار؛ سيتم استخدام مفاتيح الدفع التجريبية المخصصة للموقع.</div>
+        <div id="summary" class="checkout-summary" aria-busy="true"><span class="checkout-skeleton-row" aria-hidden="true"></span><span class="checkout-skeleton-row" aria-hidden="true"></span><span class="checkout-skeleton-row" aria-hidden="true"></span><span class="checkout-skeleton-row" aria-hidden="true"></span></div>
+        <details class="checkout-coupon checkout-coupon-disclosure">
+          <summary data-checkout-key="couponLabel">لديك كود خصم إضافي؟ (اختياري)</summary>
+          <form id="couponForm" class="checkout-coupon-form" novalidate>
+            <label for="couponCode" data-checkout-key="couponFieldLabel">أدخل كود الخصم</label>
+            <div class="checkout-coupon-controls"><input id="couponCode" type="text" autocomplete="off" placeholder="ayancybers" aria-label="كود الخصم"><button type="submit" data-checkout-key="couponApply">تطبيق</button></div>
+            <small id="couponStatus" role="status" aria-live="polite"></small>
+          </form>
+        </details>
+        <div id="customer" class="checkout-customer" aria-busy="true"><span class="checkout-skeleton-row" aria-hidden="true"></span><span class="checkout-skeleton-row" aria-hidden="true"></span><span class="checkout-skeleton-row" aria-hidden="true"></span></div>
+
+        <div class="payment-selector" aria-label="اختيار طريقة الدفع">
+          <div class="payment-selector-title" data-checkout-key="paymentSelector">اختيار طريقة الدفع</div>
+          <div class="payment-category-menu" role="tablist" aria-label="فئة طريقة الدفع">
+            <button class="payment-category-tab" id="standardPaymentTab" type="button" role="tab" aria-selected="true" aria-controls="standardPaymentMethods" data-payment-category-tab="standard">
+              <strong data-checkout-key="standardPaymentsTitle">طرق الدفع العادية</strong>
+              <small data-checkout-key="standardPaymentsDescription">مدى و Apple Pay والبطاقات والمحافظ</small>
+            </button>
+            <button class="payment-category-tab" id="installmentPaymentTab" type="button" role="tab" aria-selected="false" aria-controls="installmentPaymentMethods" data-payment-category-tab="installments">
+              <strong data-checkout-key="installmentPaymentsTitle">الدفع بالتقسيط</strong>
+              <small data-checkout-key="installmentPaymentsDescription">تابي وتمارا</small>
+            </button>
+          </div>
+          <div class="payment-choice-grid payment-choice-panel" id="standardPaymentMethods" role="tabpanel" aria-labelledby="standardPaymentTab" data-payment-category-panel="standard">
+            <button class="payment-choice tuwaiqpay-choice" type="button" data-payment-method="tuwaiqpay_apple_pay" aria-pressed="false" disabled>
+              <span class="payment-choice-icon"><img class="payment-brand payment-brand--apple" src="assets/payments/apple-pay.svg?v=3" alt="Apple Pay"></span>
+              <span class="payment-choice-copy"><strong data-checkout-key="applePayTitle">Apple Pay</strong><small data-checkout-key="applePayDescription">1.2% + 1 ريال رسوم</small></span>
+              <span class="payment-choice-price" data-method-total="tuwaiqpay_apple_pay">—</span>
+            </button>
+            <button class="payment-choice tuwaiqpay-choice" type="button" data-payment-method="tuwaiqpay_mada" aria-pressed="false" disabled>
+              <span class="payment-choice-icon"><img class="payment-brand payment-brand--large" src="assets/payments/mada.svg?v=3" alt="مدى"></span>
+              <span class="payment-choice-copy"><strong data-checkout-key="madaTitle">مدى</strong><small data-checkout-key="madaDescription">بطاقة مدى السعودية</small></span>
+              <span class="payment-choice-price" data-method-total="tuwaiqpay_mada">—</span>
+            </button>
+            <div class="payment-card-choice tuwaiqpay-choice" id="visaMastercardChoice">
+              <span class="payment-choice-icon"><img class="payment-brand" src="assets/payments/visa.svg?v=3" alt="Visa"><img class="payment-brand" src="assets/payments/mastercard.svg?v=1" alt="Mastercard"></span>
+              <span class="payment-choice-copy"><strong data-checkout-key="localCardTitle">Visa / Mastercard</strong><small data-checkout-key="cardOriginDescription">اختر نوع البطاقة ليظهر الإجمالي المناسب</small></span>
+              <select class="payment-card-origin" id="cardOrigin" aria-label="نوع بطاقة Visa أو Mastercard">
+                <option value="tuwaiqpay_visa_local" data-checkout-key="localCardOption">بطاقة صادرة من السعودية — 2.5% + 1 ريال</option>
+                <option value="tuwaiqpay_visa_international" data-checkout-key="internationalCardOption">بطاقة خليجية أو دولية — 3% + 1 ريال</option>
+              </select>
+              <span class="payment-choice-price" id="cardOriginTotal">—</span>
+            </div>
+            <button class="payment-choice tuwaiqpay-choice" type="button" data-payment-method="tuwaiqpay_amex" aria-pressed="false" disabled>
+              <span class="payment-choice-icon"><img class="payment-brand payment-brand--large" src="assets/payments/amex.svg?v=1" alt="American Express"></span>
+              <span class="payment-choice-copy"><strong data-checkout-key="amexTitle">American Express</strong><small data-checkout-key="amexDescription">بطاقة أمريكان إكسبريس</small></span>
+              <span class="payment-choice-price" data-method-total="tuwaiqpay_amex">—</span>
+            </button>
+            <button class="payment-choice tuwaiqpay-choice" type="button" data-payment-method="tuwaiqpay_stc_pay" aria-pressed="false" disabled>
+              <span class="payment-choice-icon"><img class="payment-brand payment-brand--stc" src="assets/payments/stc-pay.svg?v=2" alt="STC Pay"></span>
+              <span class="payment-choice-copy"><strong data-checkout-key="stcPayTitle">STC Pay</strong><small data-checkout-key="stcPayDescription">المحفظة الرقمية</small></span>
+              <span class="payment-choice-price" data-method-total="tuwaiqpay_stc_pay">—</span>
+            </button>
+          </div>
+          <div class="payment-choice-grid payment-choice-panel" id="installmentPaymentMethods" role="tabpanel" aria-labelledby="installmentPaymentTab" data-payment-category-panel="installments" hidden>
+            <button class="payment-choice" type="button" data-payment-method="tabby" aria-pressed="false">
+              <span class="payment-choice-icon">
+                <img class="payment-brand payment-brand--large" src="assets/payments/tabby.svg?v=2" alt="Tabby" loading="lazy">
+              </span>
+              <span class="payment-choice-copy"><small data-checkout-key="tabbyDescription">ادفع لاحقًا</small></span>
+              <span class="payment-choice-price" data-method-total="tabby">—</span>
+            </button>
+            <button class="payment-choice" type="button" data-payment-method="tamara" aria-pressed="false">
+              <span class="payment-choice-icon">
+                <img class="payment-brand payment-brand--large" src="assets/payments/tamara-logo-badge-en.png" alt="Tamara" loading="lazy">
+              </span>
+              <span class="payment-choice-copy"><small data-checkout-key="tamaraDescription">ادفع على دفعات</small></span>
+              <span class="payment-choice-price" data-method-total="tamara">—</span>
+            </button>
+          </div>
+          <div class="payment-note" id="paymentNote" data-checkout-key="paymentNote">اختر وسيلة الدفع المناسبة. عند الدفع بالبطاقة، يفتح لك مزود الدفع صفحة آمنة لإتمام العملية.</div>
+          <div class="payment-fee-note" id="paymentFeeNote" aria-live="polite"></div>
+          <div class="invoice-email-wrap" id="invoiceEmailWrap">
+            <label for="invoiceEmail" data-checkout-key="emailLabel">البريد الإلكتروني لإرسال الفاتورة</label>
+            <input id="invoiceEmail" class="checkout-email" aria-label="البريد الإلكتروني لإرسال الفاتورة" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
+            <small style="display:block;margin-top:6px;color:#7f8da1;font-size:9px;line-height:1.6" data-checkout-key="emailHelp">ستصلك الفاتورة وتفاصيل الطلب على هذا البريد بعد نجاح الدفع.</small>
+          </div>
+        </div>
+
+        <div class="checkout-actions">
+          <button id="payBtn" class="btn btn-primary" type="button" data-checkout-key="pay">متابعة إلى الدفع الآمن</button>
+        </div>
+        <div id="error" class="checkout-error" role="alert"></div>
+        <div id="status" class="checkout-status" role="status" aria-live="polite" data-checkout-key="preparing">جاري تجهيز عملية الدفع…</div>
+        <div class="checkout-back"><a href="booking.html" data-checkout-key="backBooking">← العودة وتعديل البيانات</a></div>
+        <div class="checkout-secure" data-checkout-key="secureNote">سيتم تحويلك إلى صفحة الدفع المستضافة من مزود الدفع. لا يتم تخزين بيانات البطاقة في موقع Ayan Photography.</div>
+      </section>
+    </main>
+  </div>
+  <script src="scripts/ui.js?v=76"></script>
+  <script src="scripts/app.js?v=141"></script>
+<script src="scripts/checkout.js?v=12"></script>
+<script src="scripts/verification.js?v=2"></script>
+</body>
+</html>
