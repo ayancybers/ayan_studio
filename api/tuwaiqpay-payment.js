@@ -141,14 +141,19 @@ export default async function handler(req, res) {
 function getPaymentConfig(res) {
   const config = getPricingConfig();
   const tuwaiqPayMethods = getTuwaiqPaySupportedMethods();
+  const tabbySecret = String(process.env.TABBY_SECRET_KEY || '').trim();
+  const tabbyMerchantCode = String(process.env.TABBY_MERCHANT_CODE || 'Ayan').trim();
+  const tabbyTestMode = tabbySecret.startsWith('sk_test_')
+    || ['true', '1', 'yes', 'on'].includes(String(process.env.TABBY_TEST_MODE || '').trim().toLowerCase());
   return res.status(200).json({
     currency: 'SAR',
     tuwaiqPayConfigured: isTuwaiqPayReady(),
     tuwaiqPayMethods,
     availablePaymentMethods: ['tuwaiqpay', 'tabby', 'tamara'],
-    tabbyConfigured: Boolean(String(process.env.TABBY_SECRET_KEY || '').trim()),
+    tabbyConfigured: Boolean(tabbySecret && tabbyMerchantCode),
+    tabbyTestMode,
     tamaraConfigured: Boolean(String(process.env.TAMARA_API_TOKEN || '').trim()),
-    testMode: ['true', '1', 'yes', 'on'].includes(String(process.env.PAYMENT_TEST_MODE || '').trim().toLowerCase()),
+    testMode: tabbyTestMode || ['true', '1', 'yes', 'on'].includes(String(process.env.PAYMENT_TEST_MODE || '').trim().toLowerCase()),
     pricing: config,
     packages: Object.fromEntries(
       Object.entries(PACKAGES).filter(([key]) => isPackageAvailable(key)).map(([key, value]) => [key, { price: value.price, originalPrice: value.originalPrice ?? value.price, discount: value.discount ?? 0, symbol: value.symbol ?? '', ar: value.ar, en: value.en }])

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { PACKAGES, calculatePricing, getPricingConfig, isPackageAvailable, roundMoney } from '../lib/pricing.js';
+import { PACKAGES, calculatePricing, getPricingConfig, isPackageAvailable } from '../lib/pricing.js';
 import { isValidShootDate } from '../lib/booking.js';
 
 const ALLOWED_CARS = new Set([
@@ -25,15 +25,16 @@ export default async function handler(req, res) {
   if (!sameOrigin(req)) return res.status(403).json({ error: 'Forbidden origin', requestId });
 
   const secret = String(process.env.TABBY_SECRET_KEY || '').trim();
-  const merchantCode = String(process.env.TABBY_MERCHANT_CODE || 'default').trim();
+  const merchantCode = String(process.env.TABBY_MERCHANT_CODE || 'Ayan').trim();
   const apiBase = getTabbyBaseUrl();
-  const testMode = boolEnv('PAYMENT_TEST_MODE', false);
+  const testKey = secret.startsWith('sk_test_');
+  const testMode = boolEnv('TABBY_TEST_MODE', testKey || boolEnv('PAYMENT_TEST_MODE', false));
   if (!secret || !merchantCode) {
     console.error('Tabby environment variables are missing', { requestId });
     return res.status(500).json({ error: 'Tabby configuration is incomplete', requestId });
   }
   if (testMode && !secret.startsWith('sk_test_')) {
-    return res.status(500).json({ error: 'PAYMENT_TEST_MODE requires a Tabby test secret key (sk_test_...).', requestId });
+    return res.status(500).json({ error: 'TABBY_TEST_MODE requires a Tabby test secret key (sk_test_...).', requestId });
   }
   if (!testMode && secret.startsWith('sk_test_')) {
     return res.status(500).json({ error: 'Live Tabby payments require a live secret key.', requestId });
@@ -80,25 +81,9 @@ export default async function handler(req, res) {
   const firstName = name.split(/\s+/)[0] || 'Customer';
   const baseUrl = getBaseUrl(req);
 
-  let sessionPricing = pricing;
-  if (testMode) {
-    const configuredTestAmount = roundMoney(numberEnv('TEST_PAYMENT_AMOUNT', 1, 0.1, 100000));
-    sessionPricing = {
-      ...pricing,
-      subtotal: configuredTestAmount,
-      paymentFee: 0,
-      paymentFeePercent: 0,
-      paymentFeeFixed: 0,
-      paymentFeeTax: 0,
-      taxableBase: configuredTestAmount,
-      tax: 0,
-      amountBeforePaymentFee: configuredTestAmount,
-      total: configuredTestAmount,
-      vatEnabled: false,
-      vatRate: 0,
-      vatOnPaymentFee: false
-    };
-  }
+  // Test credentials do not charge a live card, so preserve the selected
+  // package price and the same fee/tax breakdown shown in checkout.
+  const sessionPricing = pricing;
 
   const metadata = {
     request_id: requestId,
@@ -392,13 +377,6 @@ function normalizeSaudiPhone(value) {
 
 function getTabbyBaseUrl() {
   return String(process.env.TABBY_API_BASE_URL || 'https://api.tabby.sa').trim().replace(/\/$/, '');
-}
-function numberEnv(name, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) {
-  const raw = process.env[name];
-  if (raw === undefined || raw === null || raw === '') return fallback;
-  const value = Number(raw);
-  if (!Number.isFinite(value)) return fallback;
-  return Math.min(max, Math.max(min, value));
 }
 function boolEnv(name, fallback) {
   const raw = String(process.env[name] ?? '').trim().toLowerCase();
