@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { PACKAGES, calculatePricing, getPricingConfig, isPackageAvailable } from '../lib/pricing.js';
 import { isValidShootDate, isValidGccPhone, normalizeGccPhone } from '../lib/booking.js';
-import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
+import { sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
 import {
   createTuwaiqPayBill,
   getTuwaiqPaySupportedMethods,
@@ -35,14 +35,20 @@ export default async function handler(req, res) {
   }
 
   const requestId = makeRequestId();
-  if (!sameOrigin(req)) return res.status(403).json({ error: 'Forbidden origin', requestId });
+  if (!sameOrigin(req)) {
+    await sendDiscordSecurityAlert({ req, event: 'Blocked cross-origin payment request', requestId, status: 403, severity: 'HIGH' });
+    return res.status(403).json({ error: 'Forbidden origin', requestId });
+  }
   if (!isTuwaiqPayReady()) {
     await sendDiscordErrorAlert({ provider: 'TuwaiqPay', action: 'Payment configuration unavailable', requestId, status: 503 });
     return res.status(503).json({ error: 'TuwaiqPay payment, webhook, and invoice settings are not complete yet.', requestId });
   }
 
   const body = parseBody(req);
-  if (String(body.website || '').trim()) return res.status(400).json({ error: 'Invalid request', requestId });
+  if (String(body.website || '').trim()) {
+    await sendDiscordSecurityAlert({ req, event: 'Payment honeypot was triggered', requestId, status: 400, severity: 'HIGH' });
+    return res.status(400).json({ error: 'Invalid request', requestId });
+  }
 
   const name = limit(body.name, 80);
   const email = limit(String(body.email || '').trim().toLowerCase(), 160);
@@ -75,7 +81,10 @@ export default async function handler(req, res) {
   const ip = getClientIp(req);
   const now = Date.now();
   const last = RATE_LIMIT.get(ip) || 0;
-  if (now - last < 15000) return res.status(429).json({ error: 'Please wait before starting another payment.', requestId });
+  if (now - last < 15000) {
+    await sendDiscordSecurityAlert({ req, event: 'Payment rate limit exceeded', requestId, status: 429, severity: 'MEDIUM' });
+    return res.status(429).json({ error: 'Please wait before starting another payment.', requestId });
+  }
   RATE_LIMIT.set(ip, now);
   cleanupRateLimit(now);
 

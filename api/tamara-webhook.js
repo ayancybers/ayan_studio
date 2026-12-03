@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { authoriseTamaraOrder, boolEnv, getTamaraOrder, normalizeTamaraStatus } from '../lib/server/tamara.js';
-import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
+import { sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -10,7 +10,10 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: 'Tamara notification token is not configured' });
   }
   const supplied = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
-  if (!supplied || !verifyJwt(supplied, token)) return res.status(401).json({ error: 'Invalid Tamara notification signature' });
+  if (!supplied || !verifyJwt(supplied, token)) {
+    await sendDiscordSecurityAlert({ req, event: 'Rejected webhook with invalid signature', status: 401, severity: 'HIGH' });
+    return res.status(401).json({ error: 'Invalid Tamara notification signature' });
+  }
   const body = req.body || {};
   const orderId = String(body.order_id || body.orderId || '').trim();
   if (!orderId) return res.status(400).json({ error: 'Missing order_id' });

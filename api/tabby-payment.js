@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { PACKAGES, calculatePricing, getPricingConfig, isPackageAvailable } from '../lib/pricing.js';
 import { isValidShootDate } from '../lib/booking.js';
-import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
+import { sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
 
 const ALLOWED_CARS = new Set([
   'جيب', 'سيدان', 'كوبيه', 'سيارة فاخرة',
@@ -23,7 +23,10 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const requestId = makeRequestId();
-  if (!sameOrigin(req)) return res.status(403).json({ error: 'Forbidden origin', requestId });
+  if (!sameOrigin(req)) {
+    await sendDiscordSecurityAlert({ req, event: 'Blocked cross-origin payment request', requestId, status: 403, severity: 'HIGH' });
+    return res.status(403).json({ error: 'Forbidden origin', requestId });
+  }
   if (isTabbyMaintenanceMode()) {
     return res.status(503).json({ error: 'Tabby payments are temporarily unavailable for maintenance.', requestId, maintenance: true });
   }
@@ -50,12 +53,18 @@ export default async function handler(req, res) {
   const ip = getClientIp(req);
   const now = Date.now();
   const last = recentRequests.get(ip) || 0;
-  if (now - last < 15000) return res.status(429).json({ error: 'Please wait before starting another payment.', requestId });
+  if (now - last < 15000) {
+    await sendDiscordSecurityAlert({ req, event: 'Payment rate limit exceeded', requestId, status: 429, severity: 'MEDIUM' });
+    return res.status(429).json({ error: 'Please wait before starting another payment.', requestId });
+  }
   recentRequests.set(ip, now);
   cleanupRateLimit(now);
 
   const body = req.body || {};
-  if (String(body.website || '').trim()) return res.status(400).json({ error: 'Invalid request', requestId });
+  if (String(body.website || '').trim()) {
+    await sendDiscordSecurityAlert({ req, event: 'Payment honeypot was triggered', requestId, status: 400, severity: 'HIGH' });
+    return res.status(400).json({ error: 'Invalid request', requestId });
+  }
 
   const name = limit(String(body.name || '').trim(), 80);
   const email = limit(String(body.email || '').trim().toLowerCase(), 160);

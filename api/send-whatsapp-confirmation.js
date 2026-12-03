@@ -1,9 +1,12 @@
 import { getTamaraOrder, mapTamaraOrder } from '../lib/server/tamara.js';
-import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
+import { sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
 export default async function handler(req, res) {
   setSecurityHeaders(res);
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  if (!sameOrigin(req)) return res.status(403).json({ error: 'Forbidden origin' });
+  if (!sameOrigin(req)) {
+    await sendDiscordSecurityAlert({ req, event: 'Blocked cross-origin WhatsApp request', status: 403, severity: 'HIGH' });
+    return res.status(403).json({ error: 'Forbidden origin' });
+  }
 
   if (!boolEnv('WHATSLOOP_ENABLED', false)) {
     return res.status(200).json({ success: true, skipped: true, reason: 'WhatsLoop is disabled' });

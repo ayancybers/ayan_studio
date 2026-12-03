@@ -1,7 +1,7 @@
 import { sendInvoiceEmail } from '../lib/server/invoice-email.js';
 import crypto from 'node:crypto';
 import { handleTabbyAuthorizedWebhook } from './tabby-payment.js';
-import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
+import { sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
 
 const notifiedPayments = globalThis.__ayanTabbyNotifiedPayments || new Set();
 globalThis.__ayanTabbyNotifiedPayments = notifiedPayments;
@@ -19,6 +19,7 @@ export default async function handler(req, res) {
   const provided = String(req.headers[expectedHeader.toLowerCase()] || '').trim();
   if (!timingSafeEqual(provided, webhookSecret)) {
     console.warn('Rejected Tabby webhook: invalid authentication header');
+    await sendDiscordSecurityAlert({ req, event: 'Rejected webhook with invalid authentication', status: 401, severity: 'HIGH' });
     return res.status(401).json({ error: 'Invalid signature' });
   }
 

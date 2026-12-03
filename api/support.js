@@ -1,4 +1,4 @@
-import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
+import { sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
 
 const TYPE_LABELS = {
   suggestion: { ar: 'اقتراح', en: 'Suggestion' },
@@ -18,7 +18,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  if (!sameOrigin(req)) return res.status(403).json({ error: 'Forbidden origin' });
+  if (!sameOrigin(req)) {
+    await sendDiscordSecurityAlert({ req, event: 'Blocked cross-origin support request', status: 403, severity: 'HIGH' });
+    return res.status(403).json({ error: 'Forbidden origin' });
+  }
   if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) {
     return res.status(415).json({ error: 'Content-Type must be application/json' });
   }
@@ -27,7 +30,10 @@ export default async function handler(req, res) {
   const ip = getClientIp(req);
   const now = Date.now();
   const recent = (supportRateLimit.get(ip) || []).filter((time) => now - time < 10 * 60 * 1000);
-  if (recent.length >= 5) return res.status(429).json({ error: 'Too many requests. Please wait before trying again.' });
+  if (recent.length >= 5) {
+    await sendDiscordSecurityAlert({ req, event: 'Support rate limit exceeded', status: 429, severity: 'MEDIUM' });
+    return res.status(429).json({ error: 'Too many requests. Please wait before trying again.' });
+  }
   recent.push(now);
   supportRateLimit.set(ip, recent);
   cleanupRateLimit(now);
@@ -37,6 +43,7 @@ export default async function handler(req, res) {
     return res.status(413).json({ error: 'Payload too large' });
   }
   if (String(body.website || '').trim()) {
+    await sendDiscordSecurityAlert({ req, event: 'Support honeypot was triggered', status: 400, severity: 'HIGH' });
     return res.status(200).json({ ok: true });
   }
 

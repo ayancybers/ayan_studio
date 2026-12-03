@@ -1,11 +1,14 @@
 import { sendInvoiceEmail } from '../lib/server/invoice-email.js';
-import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
+import { sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
 import { getTamaraOrder, mapTamaraOrder } from '../lib/server/tamara.js';
 
 export default async function handler(req, res) {
   setSecurityHeaders(res);
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  if (!sameOrigin(req)) return res.status(403).json({ error: 'Forbidden origin' });
+  if (!sameOrigin(req)) {
+    await sendDiscordSecurityAlert({ req, event: 'Blocked cross-origin invoice email request', status: 403, severity: 'HIGH' });
+    return res.status(403).json({ error: 'Forbidden origin' });
+  }
 
   const body = req.body || {};
   const provider = body.provider === 'tabby' ? 'tabby' : body.provider === 'tamara' ? 'tamara' : 'tap';

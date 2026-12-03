@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { PACKAGES, calculatePricing } from '../lib/pricing.js';
 import { sendInvoiceEmail } from '../lib/server/invoice-email.js';
-import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
+import { sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
 import {
   getTuwaiqPayWebhookCredentials,
   sealTuwaiqPayReceipt
@@ -24,7 +24,10 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: 'TuwaiqPay webhook credentials are not configured.' });
   }
   const provided = String(req.headers[headerName] || '').trim();
-  if (!timingSafeEqual(provided, headerValue)) return res.status(401).json({ error: 'Invalid webhook credentials.' });
+  if (!timingSafeEqual(provided, headerValue)) {
+    await sendDiscordSecurityAlert({ req, event: 'Rejected webhook with invalid credentials', status: 401, severity: 'HIGH' });
+    return res.status(401).json({ error: 'Invalid webhook credentials.' });
+  }
 
   const body = parseBody(req);
   const details = body.transactionDetails;

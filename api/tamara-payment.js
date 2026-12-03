@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { PACKAGES, calculatePricing, isPackageAvailable } from '../lib/pricing.js';
 import { isValidShootDate } from '../lib/booking.js';
 import { authoriseTamaraOrder, boolEnv, getTamaraBaseUrl, getTamaraOrder, mapTamaraOrder, normalizeSaudiPhone, normalizeTamaraStatus } from '../lib/server/tamara.js';
-import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
+import { sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
 
 const ALLOWED_CARS = new Set(['جيب','سيدان','كوبيه','سيارة فاخرة','Jeep','Sedan','Coupe','Luxury Car','SUV','فاخر / رياضي','Luxury / Sport','Luxury / Sports','SUV / Jeep','فاخر','كلاسيك','باكب','رياضي','أخرى','Luxury','Classic','Pickup','Sport','Other']);
 const ALLOWED_REGIONS = new Set(['القطيف','سيهات','الدمام','الخبر','حفر الباطن','Qatif','Saihat','Dammam','Khobar','Hafar Al Batin','الجبيل','Jubail']);
@@ -14,7 +14,10 @@ export default async function handler(req, res) {
   if (req.method === 'GET') return verify(req, res);
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const requestId = makeRequestId();
-  if (!sameOrigin(req)) return res.status(403).json({ error: 'Forbidden origin', requestId });
+  if (!sameOrigin(req)) {
+    await sendDiscordSecurityAlert({ req, event: 'Blocked cross-origin payment request', requestId, status: 403, severity: 'HIGH' });
+    return res.status(403).json({ error: 'Forbidden origin', requestId });
+  }
 
   const token = String(process.env.TAMARA_API_TOKEN || '').trim();
   if (!token) {
@@ -23,7 +26,10 @@ export default async function handler(req, res) {
   }
 
   const body = req.body || {};
-  if (String(body.website || '').trim()) return res.status(400).json({ error: 'Invalid request', requestId });
+  if (String(body.website || '').trim()) {
+    await sendDiscordSecurityAlert({ req, event: 'Payment honeypot was triggered', requestId, status: 400, severity: 'HIGH' });
+    return res.status(400).json({ error: 'Invalid request', requestId });
+  }
   const name = limit(body.name, 80);
   const email = limit(String(body.email || '').trim().toLowerCase(), 160);
   const packageKey = limit(body.packageKey, 20);
@@ -45,7 +51,10 @@ export default async function handler(req, res) {
   const now = Date.now();
   const ip = getClientIp(req);
   const last = recentRequests.get(ip) || 0;
-  if (now - last < 15000) return res.status(429).json({ error: 'Please wait before starting another payment.', requestId });
+  if (now - last < 15000) {
+    await sendDiscordSecurityAlert({ req, event: 'Payment rate limit exceeded', requestId, status: 429, severity: 'MEDIUM' });
+    return res.status(429).json({ error: 'Please wait before starting another payment.', requestId });
+  }
   recentRequests.set(ip, now);
   cleanupRateLimit(now);
 
