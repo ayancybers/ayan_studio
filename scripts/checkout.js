@@ -40,13 +40,13 @@
     paymentSelector: 'اختر طريقة الدفع', applePayTitle: 'Apple Pay', applePayDescription: 'الدفع عبر محفظة Apple',
     methodUnavailable: 'غير مفعّلة لدى طويق باي حاليًا',
     standardPaymentsTitle: 'طرق الدفع العادية', standardPaymentsDescription: 'مدى و Apple Pay والبطاقات والمحافظ',
-    installmentPaymentsTitle: 'الدفع بالتقسيط', installmentPaymentsDescription: 'تابي وتمارا',
+    installmentPaymentsTitle: 'الدفع بالتقسيط', installmentPaymentsDescription: 'تابي للصيانة مؤقتًا - وتمارا حسب الإتاحة',
     madaTitle: 'مدى', madaDescription: 'بطاقة مدى السعودية', localCardTitle: 'Visa / Mastercard',
     cardOriginDescription: 'اختر نوع البطاقة ليظهر الإجمالي المناسب',
     localCardOption: 'بطاقة صادرة من السعودية — 2.5% + 1 ريال',
     internationalCardOption: 'بطاقة خليجية أو دولية — 3% + 1 ريال', amexTitle: 'American Express',
     amexDescription: 'بطاقة أمريكان إكسبريس', stcPayTitle: 'STC Pay', stcPayDescription: 'المحفظة الرقمية',
-    tabbyDescription: 'ادفع لاحقًا', tamaraDescription: 'ادفع على دفعات',
+    tabbyDescription: 'ادفع لاحقًا', tabbyMaintenance: 'تابي متوقف مؤقتًا للصيانة', tamaraDescription: 'ادفع على دفعات',
     emailLabel: 'البريد الإلكتروني لإرسال الفاتورة', emailHelp: 'ستصلك الفاتورة وتفاصيل الطلب على هذا البريد بعد تأكيد الدفع.',
     pay: 'متابعة إلى الدفع الآمن',
     paymentNote: 'اختر وسيلة الدفع المناسبة. سيُحوّلك مزود الدفع إلى صفحة آمنة لإتمام العملية.',
@@ -54,7 +54,7 @@
     preparing: 'جاري تجهيز عملية الدفع…', backBooking: '← العودة وتعديل البيانات',
     secureNote: 'سيتم تحويلك إلى صفحة الدفع المستضافة من مزود الدفع. لا يتم تخزين بيانات البطاقة في موقع Ayan Photography.',
     package: 'الباقة', beforeDiscount: 'السعر قبل الخصم', afterDiscount: 'السعر بعد الخصم',
-    discount: 'خصم الباقة', couponLabel: 'لديك كود خصم إضافي؟ (اختياري)', couponFieldLabel: 'أدخل كود الخصم', couponPlaceholder: 'مثال: ayancybers', couponApply: 'تطبيق', couponSuccess: 'تم تطبيق خصم 10 ريالات', couponInvalid: 'كود الخصم غير صحيح', couponDiscount: 'خصم ayancybers', netPackage: 'السعر بعد كود الخصم', fee: 'رسوم الدفع', total: 'الإجمالي', name: 'الاسم', phone: 'الجوال', installmentCountryNote: 'إتاحة تابي وتمارا تعتمد على بلد العميل وأهليته لدى مزود الخدمة.',
+    discount: 'خصم الباقة', couponLabel: 'لديك كود خصم إضافي؟ (اختياري)', couponFieldLabel: 'أدخل كود الخصم', couponPlaceholder: 'مثال: ayancybers', couponApply: 'تطبيق', couponSuccess: 'تم تطبيق خصم 10 ريالات', couponInvalid: 'كود الخصم غير صحيح', couponDiscount: 'خصم ayancybers', netPackage: 'السعر بعد كود الخصم', fee: 'رسوم الدفع', total: 'الإجمالي', name: 'الاسم', phone: 'الجوال', installmentCountryNote: 'تابي متوقف للصيانة مؤقتًا؛ وتعتمد إتاحة تمارا على بلد العميل وأهليته لدى المزود.',
     car: 'السيارة', area: 'منطقة التصوير', shootDate: 'يوم التصوير المقترح', noOrder: 'لم يتم العثور على الطلب. ارجع إلى صفحة الحجز وأعد المحاولة.',
     chooseMethod: 'طريقة الدفع غير متاحة حاليًا. اختر إحدى الطرق المتاحة.',
     emailInvalid: 'اكتب بريدًا إلكترونيًا صحيحًا لإرسال الفاتورة.', paymentFailed: 'تعذر تجهيز عملية الدفع.',
@@ -67,13 +67,13 @@
     paymentSelector: 'Choose a payment method', applePayTitle: 'Apple Pay', applePayDescription: 'Pay with Apple Wallet',
     methodUnavailable: 'Not enabled by TuwaiqPay yet',
     standardPaymentsTitle: 'Regular payment methods', standardPaymentsDescription: 'mada, Apple Pay, cards, and wallets',
-    installmentPaymentsTitle: 'Pay in installments', installmentPaymentsDescription: 'Tabby and Tamara',
+    installmentPaymentsTitle: 'Pay in installments', installmentPaymentsDescription: 'Tabby under maintenance - Tamara subject to availability',
     madaTitle: 'mada', madaDescription: 'Saudi mada card', localCardTitle: 'Visa / Mastercard',
     cardOriginDescription: 'Choose the card type to show the matching total',
     localCardOption: 'Issued in Saudi Arabia — 2.5% + SAR 1',
     internationalCardOption: 'Gulf or international — 3% + SAR 1', amexTitle: 'American Express',
     amexDescription: 'American Express card', stcPayTitle: 'STC Pay', stcPayDescription: 'Digital wallet',
-    tabbyDescription: 'Pay later', tamaraDescription: 'Split your payment',
+    tabbyDescription: 'Pay later', tabbyMaintenance: 'Temporarily unavailable for maintenance', tamaraDescription: 'Split your payment',
     emailLabel: 'Email address for your invoice', emailHelp: 'Your invoice and booking details will be sent here after payment is confirmed.',
     pay: 'Continue to secure payment',
     paymentNote: 'Choose a payment method. The provider will open a secure page to complete your payment.',
@@ -81,7 +81,7 @@
     preparing: 'Preparing your payment…', backBooking: '← Back to edit your details',
     secureNote: 'You will continue to the payment provider’s secure checkout. Ayan Photography does not store card details.',
     package: 'Package', beforeDiscount: 'Original price', afterDiscount: 'Discounted price',
-    discount: 'Package discount', couponLabel: 'Have an extra discount code? (Optional)', couponFieldLabel: 'Enter your discount code', couponPlaceholder: 'Example: ayancybers', couponApply: 'Apply', couponSuccess: 'SAR 10 discount applied', couponInvalid: 'Invalid discount code', couponDiscount: 'ayancybers discount', netPackage: 'Price after coupon', fee: 'Payment fee', total: 'Total', name: 'Name', phone: 'Mobile', installmentCountryNote: 'Tabby and Tamara depend on the customer’s country and provider eligibility.',
+    discount: 'Package discount', couponLabel: 'Have an extra discount code? (Optional)', couponFieldLabel: 'Enter your discount code', couponPlaceholder: 'Example: ayancybers', couponApply: 'Apply', couponSuccess: 'SAR 10 discount applied', couponInvalid: 'Invalid discount code', couponDiscount: 'ayancybers discount', netPackage: 'Price after coupon', fee: 'Payment fee', total: 'Total', name: 'Name', phone: 'Mobile', installmentCountryNote: 'Tabby is temporarily under maintenance; Tamara depends on customer location and provider eligibility.',
     car: 'Car', area: 'Shoot area', shootDate: 'Preferred shoot date', noOrder: 'No booking was found. Return to the booking page and try again.',
     chooseMethod: 'This payment method is unavailable. Choose an available option.',
     emailInvalid: 'Enter a valid email address for your invoice.', paymentFailed: 'Unable to prepare payment.',
@@ -233,9 +233,17 @@
   function refreshAvailableMethods(serverConfig) {
     availableMethods.clear();
     const available = new Set(Array.isArray(serverConfig.availablePaymentMethods) ? serverConfig.availablePaymentMethods : []);
+    const tabbyMaintenance = serverConfig.tabbyMaintenance !== false;
+    const tabbyChoice = document.querySelector('[data-payment-method="tabby"]');
+    const tabbyMaintenanceNote = document.querySelector('[data-checkout-key="tabbyMaintenance"]');
+    tabbyChoice?.classList.toggle('payment-choice--maintenance', tabbyMaintenance);
+    if (tabbyMaintenanceNote) {
+      tabbyMaintenanceNote.textContent = copy.tabbyMaintenance;
+      tabbyMaintenanceNote.hidden = !tabbyMaintenance;
+    }
     const saudiSessionAllowed = !['Bahrain', 'Kuwait', 'البحرين', 'الكويت'].includes(String(order?.shootRegion || '').trim());
     const saudiInstallmentsAllowed = saudiSessionAllowed && /^\+?9665\d{8}$/.test(String(order?.phone || '').replace(/\s/g, ''));
-    if (saudiInstallmentsAllowed && available.has('tabby') && serverConfig.tabbyConfigured) availableMethods.add('tabby');
+    if (!tabbyMaintenance && saudiInstallmentsAllowed && available.has('tabby') && serverConfig.tabbyConfigured) availableMethods.add('tabby');
     if (saudiInstallmentsAllowed && available.has('tamara') && serverConfig.tamaraConfigured) availableMethods.add('tamara');
     const supported = new Set(Array.isArray(serverConfig.tuwaiqPayMethods) ? serverConfig.tuwaiqPayMethods : []);
     if (serverConfig.tuwaiqPayConfigured) {
@@ -339,7 +347,7 @@
     if (serverConfig?.testMode) demoNotice.classList.add('show');
     refreshAvailableMethods(serverConfig || {});
   }).catch(() => {
-    refreshAvailableMethods({ availablePaymentMethods: [], tuwaiqPayMethods: [] });
+    refreshAvailableMethods({ availablePaymentMethods: [], tuwaiqPayMethods: [], tabbyMaintenance: true });
   });
 
   payButton.addEventListener('click', async () => {

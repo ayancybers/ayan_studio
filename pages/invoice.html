@@ -106,6 +106,5 @@ async function load(){
   try{const endpoint=provider==='tabby'?'/api/tabby-payment?payment_id=':provider==='tamara'?'/api/tamara-payment?order_id=':'/api/payment?tap_id=';const r=await fetch(endpoint+encodeURIComponent(validRef),{cache:'no-store'});const d=await r.json();const ok=provider==='tabby'?(r.ok&&d.success&&d.status==='CLOSED'):provider==='tamara'?(r.ok&&d.success&&['authorised','authorized','fully_captured'].includes(String(d.status||'').toLowerCase())):(r.ok&&d.success&&d.status==='CAPTURED');if(!ok){root.innerHTML='<div class="state">'+escapeHtml(t.unknown)+'</div>';__invoiceReadyResolve?.(false);return}renderInvoice(d);__invoiceReadyResolve?.(true)}catch(e){root.innerHTML='<div class="state">'+escapeHtml(t.unknown)+'</div>';__invoiceReadyResolve?.(false)}
 }load();
 </script>
-<script src="../scripts/verification.js?v=2"></script>
 </body>
 </html>

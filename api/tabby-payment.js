@@ -23,6 +23,9 @@ export default async function handler(req, res) {
 
   const requestId = makeRequestId();
   if (!sameOrigin(req)) return res.status(403).json({ error: 'Forbidden origin', requestId });
+  if (isTabbyMaintenanceMode()) {
+    return res.status(503).json({ error: 'Tabby payments are temporarily unavailable for maintenance.', requestId, maintenance: true });
+  }
 
   const secret = String(process.env.TABBY_SECRET_KEY || '').trim();
   const merchantCode = String(process.env.TABBY_MERCHANT_CODE || 'Ayan').trim();
@@ -384,6 +387,10 @@ function boolEnv(name, fallback) {
   if (['true','1','yes','on'].includes(raw)) return true;
   if (['false','0','no','off'].includes(raw)) return false;
   return fallback;
+}
+
+function isTabbyMaintenanceMode() {
+  return !['false', '0', 'no', 'off'].includes(String(process.env.TABBY_MAINTENANCE || 'true').trim().toLowerCase());
 }
 function limit(value, max = 1000) { return String(value ?? '').slice(0, max); }
 function getClientIp(req) { const raw = req.headers['x-vercel-forwarded-for'] || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown'; return String(raw).split(',')[0].trim(); }

@@ -41,6 +41,7 @@
 
 </style>
   <link rel="stylesheet" href="refresh.css?v=148">
+  <link rel="stylesheet" href="checkout-redesign.css?v=1">
 </head>
 <body class="booking-page checkout-page" data-theme="relax">
   <div class="ambient" aria-hidden="true"><span></span><span></span></div>
@@ -56,7 +57,10 @@
         <h1 class="checkout-title" data-checkout-key="title">مراجعة الطلب والدفع</h1>
         <p class="checkout-sub" data-checkout-key="subtitle">راجع بياناتك والمبلغ النهائي قبل الانتقال إلى صفحة الدفع الآمنة.</p>
         <div id="demoNotice" class="checkout-demo" data-checkout-key="demoNotice">وضع الدفع التجريبي مفعّل حاليًا. لن يتم تحصيل سعر الباقة الحقيقي أثناء الاختبار؛ سيتم استخدام مفاتيح الدفع التجريبية المخصصة للموقع.</div>
-        <div id="summary" class="checkout-summary" aria-busy="true"><span class="checkout-skeleton-row" aria-hidden="true"></span><span class="checkout-skeleton-row" aria-hidden="true"></span><span class="checkout-skeleton-row" aria-hidden="true"></span><span class="checkout-skeleton-row" aria-hidden="true"></span></div>
+        <div class="checkout-overview">
+          <div id="summary" class="checkout-summary" aria-busy="true"><span class="checkout-skeleton-row" aria-hidden="true"></span><span class="checkout-skeleton-row" aria-hidden="true"></span><span class="checkout-skeleton-row" aria-hidden="true"></span><span class="checkout-skeleton-row" aria-hidden="true"></span></div>
+          <div id="customer" class="checkout-customer" aria-busy="true"><span class="checkout-skeleton-row" aria-hidden="true"></span><span class="checkout-skeleton-row" aria-hidden="true"></span><span class="checkout-skeleton-row" aria-hidden="true"></span></div>
+        </div>
         <details class="checkout-coupon checkout-coupon-disclosure">
           <summary data-checkout-key="couponLabel">لديك كود خصم إضافي؟ (اختياري)</summary>
           <form id="couponForm" class="checkout-coupon-form" novalidate>
@@ -65,8 +69,6 @@
             <small id="couponStatus" role="status" aria-live="polite"></small>
           </form>
         </details>
-        <div id="customer" class="checkout-customer" aria-busy="true"><span class="checkout-skeleton-row" aria-hidden="true"></span><span class="checkout-skeleton-row" aria-hidden="true"></span><span class="checkout-skeleton-row" aria-hidden="true"></span></div>
-
         <div class="payment-selector" aria-label="اختيار طريقة الدفع">
           <div class="payment-selector-title" data-checkout-key="paymentSelector">اختيار طريقة الدفع</div>
           <div class="payment-category-menu" role="tablist" aria-label="فئة طريقة الدفع">
@@ -111,11 +113,11 @@
             </button>
           </div>
           <div class="payment-choice-grid payment-choice-panel" id="installmentPaymentMethods" role="tabpanel" aria-labelledby="installmentPaymentTab" data-payment-category-panel="installments" hidden>
-            <button class="payment-choice" type="button" data-payment-method="tabby" aria-pressed="false">
+            <button class="payment-choice payment-choice--maintenance" type="button" data-payment-method="tabby" aria-pressed="false" aria-disabled="true" disabled>
               <span class="payment-choice-icon">
                 <img class="payment-brand payment-brand--large" src="assets/payments/tabby.svg?v=2" alt="Tabby" loading="lazy">
               </span>
-              <span class="payment-choice-copy"><small data-checkout-key="tabbyDescription">ادفع لاحقًا</small></span>
+              <span class="payment-choice-copy"><small data-checkout-key="tabbyDescription">ادفع لاحقًا</small><small class="payment-maintenance-note" data-checkout-key="tabbyMaintenance">تابي متوقف مؤقتًا للصيانة</small></span>
               <span class="payment-choice-price" data-method-total="tabby">—</span>
             </button>
             <button class="payment-choice" type="button" data-payment-method="tamara" aria-pressed="false">
@@ -147,7 +149,6 @@
   </div>
   <script src="scripts/ui.js?v=76"></script>
   <script src="scripts/app.js?v=141"></script>
-<script src="scripts/checkout.js?v=12"></script>
-<script src="scripts/verification.js?v=2"></script>
+<script src="scripts/checkout.js?v=13"></script>
 </body>
 </html>

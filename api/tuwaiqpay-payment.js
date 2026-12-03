@@ -143,14 +143,16 @@ function getPaymentConfig(res) {
   const tuwaiqPayMethods = getTuwaiqPaySupportedMethods();
   const tabbySecret = String(process.env.TABBY_SECRET_KEY || '').trim();
   const tabbyMerchantCode = String(process.env.TABBY_MERCHANT_CODE || 'Ayan').trim();
+  const tabbyMaintenance = !['false', '0', 'no', 'off'].includes(String(process.env.TABBY_MAINTENANCE || 'true').trim().toLowerCase());
   const tabbyTestMode = tabbySecret.startsWith('sk_test_')
     || ['true', '1', 'yes', 'on'].includes(String(process.env.TABBY_TEST_MODE || '').trim().toLowerCase());
   return res.status(200).json({
     currency: 'SAR',
     tuwaiqPayConfigured: isTuwaiqPayReady(),
     tuwaiqPayMethods,
-    availablePaymentMethods: ['tuwaiqpay', 'tabby', 'tamara'],
-    tabbyConfigured: Boolean(tabbySecret && tabbyMerchantCode),
+    availablePaymentMethods: ['tuwaiqpay', ...(tabbyMaintenance ? [] : ['tabby']), 'tamara'],
+    tabbyMaintenance,
+    tabbyConfigured: !tabbyMaintenance && Boolean(tabbySecret && tabbyMerchantCode),
     tabbyTestMode,
     tamaraConfigured: Boolean(String(process.env.TAMARA_API_TOKEN || '').trim()),
     testMode: tabbyTestMode || ['true', '1', 'yes', 'on'].includes(String(process.env.PAYMENT_TEST_MODE || '').trim().toLowerCase()),
