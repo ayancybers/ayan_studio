@@ -1,3 +1,5 @@
+import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
+
 const TYPE_LABELS = {
   suggestion: { ar: 'اقتراح', en: 'Suggestion' },
   complaint: { ar: 'شكوى', en: 'Complaint' },
@@ -71,6 +73,7 @@ export default async function handler(req, res) {
       email: Boolean(resendKey),
       adminEmail: Boolean(adminEmail)
     });
+    await sendDiscordErrorAlert({ provider: 'Support', action: 'Support service configuration unavailable', status: 503 });
     return res.status(503).json({
       error: lang === 'en'
         ? 'Support service is not configured yet.'
@@ -103,6 +106,7 @@ export default async function handler(req, res) {
   const failed = results.find((result) => result.status === 'rejected');
   if (failed) {
     console.error('Support delivery failed', failed.reason);
+    await sendDiscordErrorAlert({ provider: 'Support', action: 'Deliver support request', status: 502, error: failed.reason });
     return res.status(502).json({
       error: lang === 'en'
         ? 'The request was received, but one notification channel failed. Please try again.'

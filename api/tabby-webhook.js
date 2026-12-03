@@ -1,6 +1,7 @@
 import { sendInvoiceEmail } from '../lib/server/invoice-email.js';
 import crypto from 'node:crypto';
 import { handleTabbyAuthorizedWebhook } from './tabby-payment.js';
+import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
 
 const notifiedPayments = globalThis.__ayanTabbyNotifiedPayments || new Set();
 globalThis.__ayanTabbyNotifiedPayments = notifiedPayments;
@@ -10,7 +11,10 @@ export default async function handler(req, res) {
 
   const webhookSecret = String(process.env.TABBY_WEBHOOK_SECRET || '').trim();
   const expectedHeader = String(process.env.TABBY_WEBHOOK_HEADER || 'X-Auth-Key').trim();
-  if (!webhookSecret) return res.status(500).json({ error: 'Tabby webhook configuration is incomplete' });
+  if (!webhookSecret) {
+    await sendDiscordErrorAlert({ provider: 'Tabby', action: 'Webhook configuration unavailable', status: 503 });
+    return res.status(500).json({ error: 'Tabby webhook configuration is incomplete' });
+  }
 
   const provided = String(req.headers[expectedHeader.toLowerCase()] || '').trim();
   if (!timingSafeEqual(provided, webhookSecret)) {
@@ -27,12 +31,19 @@ export default async function handler(req, res) {
       await handleTabbyAuthorizedWebhook(payload, String(process.env.TABBY_SECRET_KEY || '').trim());
     }
     if (status === 'closed' && paymentId && !notifiedPayments.has(paymentId)) {
-      try { await notifyDiscord(payload, paymentId); } catch (error) { console.error('Discord notification failed', error); }
-      if (String(process.env.INVOICE_WEBHOOK_FALLBACK || '').toLowerCase() === 'true') { try { await notifyInvoiceEmail(payload, paymentId, req); } catch (error) { console.error('Invoice email failed', error); } }
+      try { await notifyDiscord(payload, paymentId); } catch (error) {
+        console.error('Discord notification failed', error);
+        await sendDiscordErrorAlert({ provider: 'Tabby', action: 'Send payment notification', requestId: paymentId, status: 502, error });
+      }
+      if (String(process.env.INVOICE_WEBHOOK_FALLBACK || '').toLowerCase() === 'true') { try { await notifyInvoiceEmail(payload, paymentId, req); } catch (error) {
+        console.error('Invoice email failed', error);
+        await sendDiscordErrorAlert({ provider: 'Tabby', action: 'Send payment invoice email', requestId: paymentId, status: 502, error });
+      } }
       notifiedPayments.add(paymentId);
     }
   } catch (error) {
     console.error('Tabby webhook processing failed', error);
+    await sendDiscordErrorAlert({ provider: 'Tabby', action: 'Process webhook', requestId: paymentId, status: 500, error });
     if (status === 'closed' && paymentId) notifiedPayments.delete(paymentId);
     return res.status(500).json({ error: 'Webhook processing failed' });
   }

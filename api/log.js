@@ -4,7 +4,7 @@ globalThis.__ayanLogRateLimit = logRateLimit;
 let currentEvents = Number(globalThis.__ayanEventCount || 0);
 const allowedEvents = new Set([
   'language_change', 'theme_change', 'package_select', 'booking_checkout_open',
-  'gallery_filter', 'gallery_open', 'support_request', 'social_click', 'page_view'
+  'gallery_filter', 'gallery_open', 'support_request', 'social_click', 'page_view', 'checkout_error'
 ]);
 
 export default async function handler(req, res) {
@@ -87,7 +87,8 @@ export default async function handler(req, res) {
     'INVALID_PACKAGE',
     'INVALID_CAR',
     'INVALID_REGION',
-    'PAYLOAD_TOO_LARGE'
+    'PAYLOAD_TOO_LARGE',
+    'checkout_error'
   ]);
 
   const highEvents = new Set([
@@ -102,12 +103,14 @@ export default async function handler(req, res) {
     ? (highEvents.has(event) ? 'HIGH' : 'MEDIUM')
     : 'INFO';
 
-  const webhookUrl = process.env.webhook || process.env.DISCORD_WEBHOOK_URL;
+  const webhookUrl = process.env.DISCORD_ERROR_WEBHOOK_URL || process.env.DISCORD_WEBHOOK_URL || process.env.webhookbooking || process.env.DISCORD_WEBHOOK_Booking || process.env.webhook || process.env.SUPPORT_DISCORD_WEBHOOK_URL;
 
   if (webhookUrl && (severity !== 'INFO' || event === 'page_view')) {
     try {
       const embed = event === 'page_view' && severity === 'INFO'
         ? buildVisitorEmbed({ req, requestId, eventCount: currentEvents, ip, page, approximateLocation, details })
+        : event === 'checkout_error'
+          ? buildCheckoutErrorEmbed(requestId, details)
         : {
           title: `🛡️ AYAN SECURITY • ${event}`,
           color: severity === 'HIGH' ? 15158332 : 16753920,
@@ -138,8 +141,23 @@ export default async function handler(req, res) {
   });
 }
 
+function buildCheckoutErrorEmbed(requestId, details) {
+  return {
+    title: '⚠️ AYAN CHECKOUT • PAYMENT ERROR',
+    color: 0xe0a432,
+    fields: [
+      { name: 'Provider', value: discordCode(details.provider, 40), inline: true },
+      { name: 'HTTP status', value: discordCode(details.status, 24), inline: true },
+      { name: 'Error code', value: discordCode(details.errorCode || details.errorType, 80), inline: true },
+      { name: 'Request ID', value: discordCode(details.requestId || requestId, 60), inline: false }
+    ],
+    timestamp: new Date().toISOString(),
+    footer: { text: 'AYAN PHOTOGRAPHY • CHECKOUT MONITOR' }
+  };
+}
+
 async function emitSecurityEvent(req, data) {
-  const webhookUrl = process.env.webhook || process.env.DISCORD_WEBHOOK_URL;
+  const webhookUrl = process.env.DISCORD_ERROR_WEBHOOK_URL || process.env.DISCORD_WEBHOOK_URL || process.env.webhookbooking || process.env.DISCORD_WEBHOOK_Booking || process.env.webhook || process.env.SUPPORT_DISCORD_WEBHOOK_URL;
   if (!webhookUrl) return;
 
   const ip = getClientIp(req);
@@ -238,7 +256,7 @@ function getSafeOrigin(req) {
 
 function sanitizeDetails(value) {
   const output = {};
-  const allowedKeys = new Set(['package', 'packageKey', 'source', 'filter', 'type', 'success', 'network', 'title', 'to', 'screen']);
+  const allowedKeys = new Set(['package', 'packageKey', 'source', 'filter', 'type', 'success', 'network', 'title', 'to', 'screen', 'provider', 'status', 'requestId', 'errorType', 'errorCode']);
   for (const [key, item] of Object.entries(value)) {
     if (Object.keys(output).length >= 20) break;
     const cleanKey = safe(key, 60);

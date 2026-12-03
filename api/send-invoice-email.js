@@ -1,4 +1,5 @@
 import { sendInvoiceEmail } from '../lib/server/invoice-email.js';
+import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
 import { getTamaraOrder, mapTamaraOrder } from '../lib/server/tamara.js';
 
 export default async function handler(req, res) {
@@ -10,7 +11,10 @@ export default async function handler(req, res) {
   const provider = body.provider === 'tabby' ? 'tabby' : body.provider === 'tamara' ? 'tamara' : 'tap';
   const paymentId = String(body.paymentId || body.tapId || '').trim();
   if (!paymentId) return res.status(400).json({ error: 'Missing payment reference' });
-  if (!process.env.RESEND_API_KEY) return res.status(503).json({ error: 'Email service is not configured' });
+  if (!process.env.RESEND_API_KEY) {
+    await sendDiscordErrorAlert({ provider: 'Invoice email', action: 'Email service configuration unavailable', requestId: paymentId, status: 503 });
+    return res.status(503).json({ error: 'Email service is not configured' });
+  }
 
   try {
     const data = provider === 'tabby'
@@ -24,6 +28,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true, sent: true, id: result.id || '' });
   } catch (error) {
     console.error('Invoice email failed', { provider, paymentId, error: error?.message || String(error) });
+    await sendDiscordErrorAlert({ provider, action: 'Send invoice email', requestId: paymentId, status: 502, error });
     return res.status(502).json({ error: 'Unable to send invoice email' });
   }
 }

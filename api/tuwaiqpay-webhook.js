@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { PACKAGES, calculatePricing } from '../lib/pricing.js';
 import { sendInvoiceEmail } from '../lib/server/invoice-email.js';
+import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
 import {
   getTuwaiqPayWebhookCredentials,
   sealTuwaiqPayReceipt
@@ -19,6 +20,7 @@ export default async function handler(req, res) {
 
   const { headerName, headerValue } = getTuwaiqPayWebhookCredentials();
   if (!/^[a-z0-9-]{3,60}$/.test(headerName) || headerValue.length < 24) {
+    await sendDiscordErrorAlert({ provider: 'TuwaiqPay', action: 'Webhook configuration unavailable', status: 503 });
     return res.status(503).json({ error: 'TuwaiqPay webhook credentials are not configured.' });
   }
   const provided = String(req.headers[headerName] || '').trim();
@@ -44,6 +46,7 @@ export default async function handler(req, res) {
   const pricingMethod = parsed.paymentMethod;
   if (!pkg || !pricingMethod) {
     console.error('TuwaiqPay webhook: booking details could not be recovered from the bill description.', { paymentId });
+    await sendDiscordErrorAlert({ provider: 'TuwaiqPay', action: 'Webhook booking details missing', requestId: paymentId, status: 422 });
     return res.status(200).json({ received: true, processed: false, reason: 'Booking description was not recognized.' });
   }
 
@@ -51,6 +54,7 @@ export default async function handler(req, res) {
   const amount = Number(bill.amount ?? details.amount ?? 0);
   if (!Number.isFinite(amount) || Math.abs(amount - pricing.total) > 0.01) {
     console.error('TuwaiqPay webhook: amount did not match the server-calculated booking total.', { paymentId, amount, expected: pricing.total });
+    await sendDiscordErrorAlert({ provider: 'TuwaiqPay', action: 'Webhook amount mismatch', requestId: paymentId, status: 422 });
     return res.status(200).json({ received: true, processed: false, reason: 'Amount mismatch.' });
   }
 
@@ -108,16 +112,19 @@ export default async function handler(req, res) {
     const emailResult = await sendInvoiceEmail({ provider: 'tuwaiqpay', paymentId, data: receipt, req, receiptToken });
     if (emailResult.skipped) {
       console.error('TuwaiqPay payment was confirmed, but the invoice email was skipped.', { paymentId, reason: emailResult.reason });
+      await sendDiscordErrorAlert({ provider: 'TuwaiqPay', action: 'Payment confirmed but invoice email skipped', requestId: paymentId, status: 502, error: emailResult.reason });
     }
     try {
       await notifyDiscord(receipt, details, req, receiptToken);
     } catch (error) {
       console.error('TuwaiqPay payment was confirmed, but the Discord notification failed.', { paymentId, error: error?.message || String(error) });
+      await sendDiscordErrorAlert({ provider: 'TuwaiqPay', action: 'Send payment confirmation to Discord', requestId: paymentId, status: 502, error });
     }
     PROCESSED_PAYMENTS.add(paymentId);
     return res.status(200).json({ received: true, processed: true, paymentId });
   } catch (error) {
     console.error('TuwaiqPay paid webhook processing failed', { paymentId, error: error?.message || String(error) });
+    await sendDiscordErrorAlert({ provider: 'TuwaiqPay', action: 'Process paid webhook', requestId: paymentId, status: 500, error });
     return res.status(500).json({ error: 'Unable to process confirmed payment.' });
   }
 }

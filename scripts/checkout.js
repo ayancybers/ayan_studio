@@ -36,7 +36,6 @@
   const copy = ar ? {
     pageTitle: 'الدفع الآمن | Ayan Photography', editBooking: 'تعديل الطلب',
     title: 'مراجعة الطلب والدفع', subtitle: 'راجع بياناتك والمبلغ النهائي قبل الانتقال إلى صفحة الدفع الآمنة.',
-    demoNotice: 'وضع الدفع التجريبي مفعّل حاليًا. لن يتم تحصيل سعر الباقة الحقيقي أثناء الاختبار؛ سيتم استخدام مفاتيح الدفع التجريبية المخصصة للموقع.',
     paymentSelector: 'اختر طريقة الدفع', applePayTitle: 'Apple Pay', applePayDescription: 'الدفع عبر محفظة Apple',
     methodUnavailable: 'غير مفعّلة لدى طويق باي حاليًا',
     standardPaymentsTitle: 'طرق الدفع العادية', standardPaymentsDescription: 'مدى و Apple Pay والبطاقات والمحافظ',
@@ -63,7 +62,6 @@
   } : {
     pageTitle: 'Secure checkout | Ayan Photography', editBooking: 'Edit booking',
     title: 'Review your booking', subtitle: 'Check your details and final amount before moving to secure payment.',
-    demoNotice: 'Test payment mode is enabled. The live package price will not be charged during testing; the site is using its dedicated test payment keys.',
     paymentSelector: 'Choose a payment method', applePayTitle: 'Apple Pay', applePayDescription: 'Pay with Apple Wallet',
     methodUnavailable: 'Not enabled by TuwaiqPay yet',
     standardPaymentsTitle: 'Regular payment methods', standardPaymentsDescription: 'mada, Apple Pay, cards, and wallets',
@@ -117,7 +115,6 @@
   const error = byId('error');
   const payButton = byId('payBtn');
   const status = byId('status');
-  const demoNotice = byId('demoNotice');
   const emailInput = byId('invoiceEmail');
   const feeNote = byId('paymentFeeNote');
   const couponForm = byId('couponForm');
@@ -344,7 +341,6 @@
     return response.json();
   }).then((serverConfig) => {
     if (serverConfig?.pricing && serverConfig?.packages) config = serverConfig;
-    if (serverConfig?.testMode) demoNotice.classList.add('show');
     refreshAvailableMethods(serverConfig || {});
   }).catch(() => {
     refreshAvailableMethods({ availablePaymentMethods: [], tuwaiqPayMethods: [], tabbyMaintenance: true });
@@ -354,6 +350,8 @@
     error.classList.remove('show');
     payButton.disabled = true;
     status.style.display = 'block';
+    let paymentRequestStarted = false;
+    let paymentResponseReceived = false;
     try {
       if (!availableMethods.has(selectedMethod)) throw new Error(copy.chooseMethod);
       const email = String(emailInput?.value || '').trim().toLowerCase();
@@ -362,11 +360,14 @@
       const endpoint = selectedMethod.startsWith('tuwaiqpay_')
         ? '/api/tuwaiqpay-payment'
         : selectedMethod === 'tabby' ? '/api/tabby-payment' : '/api/tamara-payment';
+      paymentRequestStarted = true;
       const response = await fetch(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       });
+      paymentResponseReceived = true;
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
+        if (response.status < 500) reportCheckoutError('PAYMENT_REQUEST_REJECTED', selectedMethod, response.status);
         const genericProviderError = result.error === 'Unable to prepare TuwaiqPay checkout. Please try again.';
         const message = genericProviderError ? copy.paymentFailed : (result.error || copy.paymentFailed);
         const reference = result.requestId
@@ -374,17 +375,34 @@
           : '';
         throw new Error(`${message}${reference}`);
       }
-      if (!result.redirectUrl) throw new Error(copy.noRedirect);
+      if (!result.redirectUrl) {
+        reportCheckoutError('MISSING_PAYMENT_REDIRECT', selectedMethod, response.status);
+        throw new Error(copy.noRedirect);
+      }
       if (selectedMethod === 'tabby' && result.paymentId) sessionStorage.setItem('ayan_tabby_payment_id', result.paymentId);
       if (selectedMethod === 'tamara' && result.orderId) sessionStorage.setItem('ayan_tamara_order_id', result.orderId);
       if (selectedMethod.startsWith('tuwaiqpay_') && result.transactionId) sessionStorage.setItem('ayan_tuwaiq_transaction_id', result.transactionId);
       sessionStorage.setItem('ayan_payment_method', selectedMethod);
       window.location.assign(result.redirectUrl);
     } catch (cause) {
+      if (paymentRequestStarted && !paymentResponseReceived) reportCheckoutError('PAYMENT_NETWORK_ERROR', selectedMethod, 0);
       error.textContent = cause?.message || copy.paymentFailed;
       error.classList.add('show');
       payButton.disabled = false;
       status.style.display = 'none';
     }
   });
+
+  function reportCheckoutError(errorCode, provider, responseStatus) {
+    fetch('/api/log', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        event: 'checkout_error',
+        page: '/checkout',
+        details: { provider, status: responseStatus, errorCode, errorType: 'CheckoutFailure' }
+      })
+    }).catch(() => {});
+  }
 })();

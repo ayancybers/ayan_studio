@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { PACKAGES, calculatePricing, isPackageAvailable } from '../lib/pricing.js';
 import { isValidShootDate } from '../lib/booking.js';
 import { authoriseTamaraOrder, boolEnv, getTamaraBaseUrl, getTamaraOrder, mapTamaraOrder, normalizeSaudiPhone, normalizeTamaraStatus } from '../lib/server/tamara.js';
+import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
 
 const ALLOWED_CARS = new Set(['جيب','سيدان','كوبيه','سيارة فاخرة','Jeep','Sedan','Coupe','Luxury Car','SUV','فاخر / رياضي','Luxury / Sport','Luxury / Sports','SUV / Jeep','فاخر','كلاسيك','باكب','رياضي','أخرى','Luxury','Classic','Pickup','Sport','Other']);
 const ALLOWED_REGIONS = new Set(['القطيف','سيهات','الدمام','الخبر','حفر الباطن','Qatif','Saihat','Dammam','Khobar','Hafar Al Batin','الجبيل','Jubail']);
@@ -16,7 +17,10 @@ export default async function handler(req, res) {
   if (!sameOrigin(req)) return res.status(403).json({ error: 'Forbidden origin', requestId });
 
   const token = String(process.env.TAMARA_API_TOKEN || '').trim();
-  if (!token) return res.status(503).json({ error: 'Tamara configuration is incomplete', requestId });
+  if (!token) {
+    await sendDiscordErrorAlert({ provider: 'Tamara', action: 'Payment configuration unavailable', requestId, status: 503 });
+    return res.status(503).json({ error: 'Tamara configuration is incomplete', requestId });
+  }
 
   const body = req.body || {};
   if (String(body.website || '').trim()) return res.status(400).json({ error: 'Invalid request', requestId });
@@ -107,14 +111,19 @@ export default async function handler(req, res) {
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       console.error('Tamara checkout creation failed', { requestId, status: response.status, message: result?.message || result?.error || '' });
+      await sendDiscordErrorAlert({ provider: 'Tamara', action: 'Create checkout', requestId, status: response.status, error: result?.message || result?.error || 'Provider rejected the checkout request' });
       return res.status(502).json({ error: result?.message || result?.error || 'Unable to create Tamara checkout', requestId });
     }
     const orderId = result?.order_id || result?.order?.order_id || '';
     const checkoutUrl = result?.checkout_url || '';
-    if (!orderId || !checkoutUrl) return res.status(502).json({ error: 'Tamara did not return a checkout URL.', requestId });
+    if (!orderId || !checkoutUrl) {
+      await sendDiscordErrorAlert({ provider: 'Tamara', action: 'Missing checkout URL', requestId, status: 502 });
+      return res.status(502).json({ error: 'Tamara did not return a checkout URL.', requestId });
+    }
     return res.status(200).json({ success: true, provider: 'tamara', requestId, orderId, paymentId: orderId, redirectUrl: checkoutUrl, subtotal: pricing.subtotal, paymentFee: pricing.paymentFee, serviceFee: pricing.paymentFee, total: pricing.total, amount: pricing.total });
   } catch (error) {
     console.error('Tamara checkout request error', { requestId, error: error?.message || String(error) });
+    await sendDiscordErrorAlert({ provider: 'Tamara', action: 'Checkout request failed', requestId, status: 502, error });
     return res.status(502).json({ error: error?.name === 'TimeoutError' ? 'Tamara took too long to respond. Please try again.' : 'Unable to connect to Tamara', requestId });
   }
 }
@@ -136,6 +145,7 @@ async function verify(req, res) {
     return res.status(200).json({ success: paid, paid, provider: 'tamara', ...mapped, status: mapped.status, canceled });
   } catch (error) {
     console.error('Tamara verification error', { orderId, error: error?.message || String(error) });
+    await sendDiscordErrorAlert({ provider: 'Tamara', action: 'Verify payment', requestId: orderId, status: 502, error });
     return res.status(502).json({ error: 'Unable to verify Tamara order' });
   }
 }

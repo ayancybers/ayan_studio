@@ -1,4 +1,5 @@
 import { getTamaraOrder, mapTamaraOrder } from '../lib/server/tamara.js';
+import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
 export default async function handler(req, res) {
   setSecurityHeaders(res);
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -18,6 +19,7 @@ export default async function handler(req, res) {
   const channelId = Number(process.env.WHATSLOOP_CHANNEL_ID || 0);
   const baseUrl = String(process.env.WHATSLOOP_API_BASE_URL || 'https://api.whatsloop.net/v1').trim().replace(/\/$/, '');
   if (!token || !/^wl_/.test(token) || !Number.isInteger(channelId) || channelId < 1) {
+    await sendDiscordErrorAlert({ provider: 'WhatsApp', action: 'WhatsApp integration configuration unavailable', requestId: paymentId, status: 503 });
     return res.status(503).json({ error: 'WhatsLoop configuration is incomplete' });
   }
 
@@ -97,6 +99,7 @@ export default async function handler(req, res) {
       paymentId,
       error: error?.message || String(error)
     });
+    await sendDiscordErrorAlert({ provider, action: 'Send WhatsApp confirmation', requestId: paymentId, status: 502, error });
     return res.status(502).json({ error: 'Unable to send WhatsApp confirmation' });
   }
 }

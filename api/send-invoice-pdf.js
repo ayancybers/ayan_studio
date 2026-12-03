@@ -1,5 +1,6 @@
 import { sendInvoiceEmail } from '../lib/server/invoice-email.js';
 import { getTamaraOrder, mapTamaraOrder } from '../lib/server/tamara.js';
+import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
 
 export default async function handler(req, res) {
   setSecurityHeaders(res);
@@ -68,6 +69,7 @@ export default async function handler(req, res) {
         discordSent: result.discordSent,
         errors
       });
+      await sendDiscordErrorAlert({ provider, action: 'Invoice delivery partial failure', requestId: ref, status: 502, error: errors.join('; ') });
     }
 
     return res.status(200).json({
@@ -80,6 +82,7 @@ export default async function handler(req, res) {
       paymentId,
       error: error?.message || String(error)
     });
+    await sendDiscordErrorAlert({ provider, action: 'Deliver signed invoice', requestId: paymentId, status: 502, error });
     return res.status(502).json({ error: 'Unable to deliver PDF invoice' });
   }
 }

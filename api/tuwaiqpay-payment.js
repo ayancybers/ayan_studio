@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { PACKAGES, calculatePricing, getPricingConfig, isPackageAvailable } from '../lib/pricing.js';
 import { isValidShootDate, isValidGccPhone, normalizeGccPhone } from '../lib/booking.js';
+import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
 import {
   createTuwaiqPayBill,
   getTuwaiqPaySupportedMethods,
@@ -35,7 +36,10 @@ export default async function handler(req, res) {
 
   const requestId = makeRequestId();
   if (!sameOrigin(req)) return res.status(403).json({ error: 'Forbidden origin', requestId });
-  if (!isTuwaiqPayReady()) return res.status(503).json({ error: 'TuwaiqPay payment, webhook, and invoice settings are not complete yet.', requestId });
+  if (!isTuwaiqPayReady()) {
+    await sendDiscordErrorAlert({ provider: 'TuwaiqPay', action: 'Payment configuration unavailable', requestId, status: 503 });
+    return res.status(503).json({ error: 'TuwaiqPay payment, webhook, and invoice settings are not complete yet.', requestId });
+  }
 
   const body = parseBody(req);
   if (String(body.website || '').trim()) return res.status(400).json({ error: 'Invalid request', requestId });
@@ -134,6 +138,7 @@ export default async function handler(req, res) {
       amount: pricing.total,
       error: error?.message || String(error)
     });
+    await sendDiscordErrorAlert({ provider: 'TuwaiqPay', action: 'Create checkout bill', requestId, status: 502, error });
     return res.status(502).json({ error: 'Unable to prepare TuwaiqPay checkout. Please try again.', requestId });
   }
 }

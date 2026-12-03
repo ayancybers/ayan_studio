@@ -16,6 +16,7 @@ body.checkout-page .checkout-card {
 }
 
 body.checkout-page .checkout-logo { width: 72px; height: 72px; margin-bottom: 10px; }
+body.checkout-page .checkout-demo { display: none !important; }
 body.checkout-page .checkout-title { margin: 9px 0 5px; line-height: 1.2; }
 body.checkout-page .checkout-sub { margin-bottom: 10px; }
 body.checkout-page .checkout-overview {

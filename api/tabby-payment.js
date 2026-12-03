@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { PACKAGES, calculatePricing, getPricingConfig, isPackageAvailable } from '../lib/pricing.js';
 import { isValidShootDate } from '../lib/booking.js';
+import { sendDiscordErrorAlert } from '../lib/server/discord-alerts.js';
 
 const ALLOWED_CARS = new Set([
   'جيب', 'سيدان', 'كوبيه', 'سيارة فاخرة',
@@ -34,12 +35,15 @@ export default async function handler(req, res) {
   const testMode = boolEnv('TABBY_TEST_MODE', testKey || boolEnv('PAYMENT_TEST_MODE', false));
   if (!secret || !merchantCode) {
     console.error('Tabby environment variables are missing', { requestId });
+    await sendDiscordErrorAlert({ provider: 'Tabby', action: 'Payment configuration unavailable', requestId, status: 500 });
     return res.status(500).json({ error: 'Tabby configuration is incomplete', requestId });
   }
   if (testMode && !secret.startsWith('sk_test_')) {
+    await sendDiscordErrorAlert({ provider: 'Tabby', action: 'Test key configuration mismatch', requestId, status: 500 });
     return res.status(500).json({ error: 'TABBY_TEST_MODE requires a Tabby test secret key (sk_test_...).', requestId });
   }
   if (!testMode && secret.startsWith('sk_test_')) {
+    await sendDiscordErrorAlert({ provider: 'Tabby', action: 'Live key configuration mismatch', requestId, status: 500 });
     return res.status(500).json({ error: 'Live Tabby payments require a live secret key.', requestId });
   }
 
@@ -209,6 +213,7 @@ export default async function handler(req, res) {
         type: result?.errorType,
         error: result?.error
       });
+      await sendDiscordErrorAlert({ provider: 'Tabby', action: 'Create checkout', requestId, status: response.status, error: result?.errorType || result?.error || 'Provider rejected the checkout request' });
       return res.status(502).json({
         error: result?.error || result?.message || 'Unable to create Tabby checkout',
         requestId
@@ -243,6 +248,7 @@ export default async function handler(req, res) {
   } catch (error) {
     const message = error?.name === 'TimeoutError' ? 'Tabby took too long to respond. Please try again.' : 'Unable to connect to Tabby';
     console.error('Tabby checkout request error', { requestId, error: error?.message || String(error) });
+    await sendDiscordErrorAlert({ provider: 'Tabby', action: 'Checkout request failed', requestId, status: 502, error });
     return res.status(502).json({ error: message, requestId });
   }
 }
@@ -256,7 +262,10 @@ async function verifyAndCapture(req, res) {
 
   try {
     let payment = await retrievePayment(paymentId, secret);
-    if (!payment.ok) return res.status(502).json({ error: payment.data?.error || payment.data?.message || 'Unable to verify Tabby payment' });
+    if (!payment.ok) {
+      await sendDiscordErrorAlert({ provider: 'Tabby', action: 'Verify payment status', requestId: paymentId, status: payment.status || 502, error: payment.data?.error || payment.data?.message || 'Unable to verify Tabby payment' });
+      return res.status(502).json({ error: payment.data?.error || payment.data?.message || 'Unable to verify Tabby payment' });
+    }
 
     let result = payment.data;
     const captures = Array.isArray(result.captures) ? result.captures : [];
@@ -266,6 +275,7 @@ async function verifyAndCapture(req, res) {
       const orderRef = String(result?.order?.reference_id || result?.meta?.order_id || paymentId);
       const capture = await capturePayment(paymentId, Number(result.amount || 0), secret, `capture-${orderRef}`);
       if (!capture.ok) {
+        await sendDiscordErrorAlert({ provider: 'Tabby', action: 'Capture authorized payment', requestId: paymentId, status: capture.status || 502, error: capture.data?.error || 'Tabby payment capture failed' });
         return res.status(502).json({ error: capture.data?.error || 'Tabby payment is authorized but could not be captured yet', status: 'AUTHORIZED' });
       }
       result = capture.data;
@@ -275,6 +285,7 @@ async function verifyAndCapture(req, res) {
     return res.status(200).json(buildTabbyResult(result, paymentId));
   } catch (error) {
     console.error('Tabby verification error', error);
+    await sendDiscordErrorAlert({ provider: 'Tabby', action: 'Verify existing payment', requestId: paymentId, status: 500, error });
     return res.status(500).json({ error: 'Unable to verify Tabby payment' });
   }
 }
