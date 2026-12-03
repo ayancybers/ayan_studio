@@ -146,6 +146,7 @@ function getPaymentConfig(res) {
   const tabbyMaintenance = !['false', '0', 'no', 'off'].includes(String(process.env.TABBY_MAINTENANCE || 'true').trim().toLowerCase());
   const tabbyTestMode = tabbySecret.startsWith('sk_test_')
     || ['true', '1', 'yes', 'on'].includes(String(process.env.TABBY_TEST_MODE || '').trim().toLowerCase());
+  const paymentTestMode = ['true', '1', 'yes', 'on'].includes(String(process.env.PAYMENT_TEST_MODE || '').trim().toLowerCase());
   return res.status(200).json({
     currency: 'SAR',
     tuwaiqPayConfigured: isTuwaiqPayReady(),
@@ -155,7 +156,7 @@ function getPaymentConfig(res) {
     tabbyConfigured: !tabbyMaintenance && Boolean(tabbySecret && tabbyMerchantCode),
     tabbyTestMode,
     tamaraConfigured: Boolean(String(process.env.TAMARA_API_TOKEN || '').trim()),
-    testMode: tabbyTestMode || ['true', '1', 'yes', 'on'].includes(String(process.env.PAYMENT_TEST_MODE || '').trim().toLowerCase()),
+    testMode: paymentTestMode || (!tabbyMaintenance && tabbyTestMode),
     pricing: config,
     packages: Object.fromEntries(
       Object.entries(PACKAGES).filter(([key]) => isPackageAvailable(key)).map(([key, value]) => [key, { price: value.price, originalPrice: value.originalPrice ?? value.price, discount: value.discount ?? 0, symbol: value.symbol ?? '', ar: value.ar, en: value.en }])
