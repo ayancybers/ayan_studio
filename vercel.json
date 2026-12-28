@@ -128,6 +128,10 @@
   ],
   "rewrites": [
     {
+      "source": "/(.*)",
+      "destination": "/maintenance.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/data/sitemap.xml"
     },
