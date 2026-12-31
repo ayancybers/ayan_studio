@@ -1,6 +1,6 @@
 import { sendInvoiceEmail } from '../lib/server/invoice-email.js';
 import { getTamaraOrder, mapTamaraOrder } from '../lib/server/tamara.js';
-import { sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
+import { getDiscordWebhookUrl, sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
 
 export default async function handler(req, res) {
   setSecurityHeaders(res);
@@ -112,7 +112,7 @@ async function retrieveTabby(id) {
 }
 
 async function sendDiscordPdf({ provider, paymentId, data, pdfBytes, fileName }) {
-  const webhookUrl = String(process.env.webhookbooking || process.env.DISCORD_WEBHOOK_Booking || '').trim();
+  const webhookUrl = getDiscordWebhookUrl('booking');
   if (!webhookUrl) return false;
 
   const form = new FormData();

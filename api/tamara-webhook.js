@@ -37,13 +37,22 @@ export default async function handler(req, res) {
 
 function verifyJwt(token, secret) {
   try {
+    if (typeof token !== 'string' || token.length > 8192) return false;
     const parts = token.split('.');
     if (parts.length !== 3) return false;
-    const header = JSON.parse(Buffer.from(parts[0].replace(/-/g,'+').replace(/_/g,'/'), 'base64').toString('utf8'));
+    const header = JSON.parse(decodeBase64Url(parts[0]).toString('utf8'));
     if (header.alg !== 'HS256') return false;
-    const expected = base64Url(crypto.createHmac('sha256', secret).update(`${parts[0]}.${parts[1]}`).digest());
-    const a = Buffer.from(expected); const b = Buffer.from(parts[2]);
-    return a.length === b.length && crypto.timingSafeEqual(a,b);
+    const claims = JSON.parse(decodeBase64Url(parts[1]).toString('utf8'));
+    const now = Math.floor(Date.now() / 1000);
+    if (claims.iss !== 'Tamara' || !Number.isFinite(claims.exp) || claims.exp <= now) return false;
+    if (claims.nbf !== undefined && (!Number.isFinite(claims.nbf) || claims.nbf > now + 30)) return false;
+    if (claims.iat !== undefined && (!Number.isFinite(claims.iat) || claims.iat > now + 30)) return false;
+    const expected = crypto.createHmac('sha256', secret).update(`${parts[0]}.${parts[1]}`).digest();
+    const actual = decodeBase64Url(parts[2]);
+    return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
   } catch { return false; }
 }
-function base64Url(value) { return Buffer.from(value).toString('base64').replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_'); }
+function decodeBase64Url(value) {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('Invalid base64url segment');
+  return Buffer.from(value.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+}

@@ -1,5 +1,10 @@
+import crypto from 'node:crypto';
+import { sendDiscordEmbed } from '../lib/server/discord-alerts.js';
+
 const logRateLimit = globalThis.__ayanLogRateLimit || new Map();
 globalThis.__ayanLogRateLimit = logRateLimit;
+const notificationCooldown = globalThis.__ayanLogNotificationCooldown || new Map();
+globalThis.__ayanLogNotificationCooldown = notificationCooldown;
 
 let currentEvents = Number(globalThis.__ayanEventCount || 0);
 const allowedEvents = new Set([
@@ -103,35 +108,15 @@ export default async function handler(req, res) {
     ? (highEvents.has(event) ? 'HIGH' : 'MEDIUM')
     : 'INFO';
 
-  const webhookUrl = process.env.DISCORD_ERROR_WEBHOOK_URL || process.env.DISCORD_WEBHOOK_URL || process.env.webhookbooking || process.env.DISCORD_WEBHOOK_Booking || process.env.webhook || process.env.SUPPORT_DISCORD_WEBHOOK_URL;
-
-  if (webhookUrl && (severity !== 'INFO' || event === 'page_view')) {
-    try {
-      const embed = event === 'page_view' && severity === 'INFO'
-        ? buildVisitorEmbed({ req, requestId, eventCount: currentEvents, ip, page, approximateLocation, details })
-        : event === 'checkout_error'
-          ? buildCheckoutErrorEmbed(requestId, details)
-        : {
-          title: `🛡️ AYAN SECURITY • ${event}`,
-          color: severity === 'HIGH' ? 15158332 : 16753920,
-          fields: [
-            { name: 'Severity', value: severity, inline: true },
-            { name: 'Request ID', value: requestId, inline: true },
-            { name: 'IP Address', value: safe(ip, 100), inline: true },
-            { name: 'Approximate IP Location', value: approximateLocation, inline: false },
-            { name: 'User-Agent', value: safe(req.headers['user-agent'] || 'unknown', 300), inline: false },
-            { name: 'Endpoint', value: '/api/log', inline: true },
-            { name: 'Details', value: safeJson(details), inline: false }
-          ],
-          timestamp: new Date().toISOString(),
-          footer: { text: 'AYAN PHOTOGRAPHY • SECURITY MONITOR' }
-        };
-      await fetch(webhookUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ embeds: [embed] })
-      });
-    } catch (_) {}
+  if (shouldNotify(event, page, ip, now)) {
+    const embed = event === 'page_view' && severity === 'INFO'
+      ? buildVisitorEmbed({ req, requestId, eventCount: currentEvents, ip, page, approximateLocation, details })
+      : event === 'checkout_error'
+        ? buildCheckoutErrorEmbed(requestId, details)
+        : event === 'support_request'
+          ? buildSupportEventEmbed(requestId, page, details)
+          : buildActivityEmbed(event, page, requestId, details);
+    await sendDiscordEmbed(getEventCategory(event, severity), embed);
   }
 
   return res.status(200).json({
@@ -156,36 +141,84 @@ function buildCheckoutErrorEmbed(requestId, details) {
   };
 }
 
-async function emitSecurityEvent(req, data) {
-  const webhookUrl = process.env.DISCORD_ERROR_WEBHOOK_URL || process.env.DISCORD_WEBHOOK_URL || process.env.webhookbooking || process.env.DISCORD_WEBHOOK_Booking || process.env.webhook || process.env.SUPPORT_DISCORD_WEBHOOK_URL;
-  if (!webhookUrl) return;
+function buildSupportEventEmbed(requestId, page, details) {
+  return {
+    title: '🛟 AYAN SUPPORT • REQUEST OPENED',
+    color: 0x6f8fbd,
+    fields: [
+      { name: 'Request type', value: discordCode(details.type || 'Not provided', 60), inline: true },
+      { name: 'Page', value: discordCode(page, 160), inline: true },
+      { name: 'Request ID', value: discordCode(requestId, 60), inline: true }
+    ],
+    timestamp: new Date().toISOString(),
+    footer: { text: 'AYAN PHOTOGRAPHY • SUPPORT MONITOR' }
+  };
+}
 
+function buildActivityEmbed(event, page, requestId, details) {
+  const category = getEventCategory(event, 'INFO');
+  const label = category === 'booking' ? 'BOOKING' : 'VISIT';
+  return {
+    title: `AYAN ${label} • ${event.replace(/_/g, ' ').toUpperCase()}`,
+    color: category === 'booking' ? 0x47aeb6 : 0x477fce,
+    fields: [
+      { name: 'Page', value: discordCode(page, 180), inline: true },
+      { name: 'Request ID', value: discordCode(requestId, 60), inline: true },
+      { name: 'Details', value: safeJson(details), inline: false }
+    ],
+    timestamp: new Date().toISOString(),
+    footer: { text: category === 'booking' ? 'AYAN PHOTOGRAPHY • BOOKING MONITOR' : 'AYAN PHOTOGRAPHY • VISITOR MONITOR' }
+  };
+}
+
+function shouldNotify(event, page, ip, now) {
+  const key = `${ip}:${event}:${page}`;
+  const last = notificationCooldown.get(key) || 0;
+  const cooldown = event === 'page_view' ? 30_000 : 10_000;
+  if (now - last < cooldown) return false;
+  notificationCooldown.set(key, now);
+  if (notificationCooldown.size > 1000) {
+    for (const [entry, timestamp] of notificationCooldown) {
+      if (now - timestamp > 60_000 || notificationCooldown.size > 900) notificationCooldown.delete(entry);
+    }
+  }
+  return true;
+}
+
+async function emitSecurityEvent(req, data) {
   const ip = getClientIp(req);
   const approximateLocation = getApproximateIpLocation(req, 'en');
 
   try {
-    await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        embeds: [{
-          title: `🚨 AYAN SECURITY • ${data.event}`,
-          color: data.severity === 'HIGH' ? 15158332 : 16753920,
-          fields: [
-            { name: '⚠️ Severity', value: data.severity || 'MEDIUM', inline: true },
-            { name: '🆔 Request ID', value: data.requestId || 'unknown', inline: true },
-            { name: '🌍 IP', value: safe(ip, 100), inline: true },
-            { name: '📍 Approx. IP Location', value: approximateLocation, inline: false },
-            { name: '🧭 User-Agent', value: safe(req.headers['user-agent'] || 'unknown', 300), inline: false },
-            { name: '📄 Endpoint', value: '/api/log', inline: true },
-            { name: '📊 Details', value: safeJson(data.details || {}), inline: false }
-          ],
-          timestamp: new Date().toISOString(),
-          footer: { text: 'Ayan Photography • Security Monitor' }
-        }]
-      })
+    await sendDiscordEmbed('security', {
+      title: `🚨 AYAN SECURITY • ${data.event}`,
+      color: data.severity === 'HIGH' ? 15158332 : 16753920,
+      fields: [
+        { name: '⚠️ Severity', value: data.severity || 'MEDIUM', inline: true },
+        { name: '🆔 Request ID', value: data.requestId || 'unknown', inline: true },
+        { name: '🌍 IP Fingerprint', value: discordCode(fingerprintIp(ip), 24), inline: true },
+        { name: '📍 Approx. IP Location', value: approximateLocation, inline: false },
+        { name: '🧭 User-Agent', value: safe(req.headers['user-agent'] || 'unknown', 300), inline: false },
+        { name: '📄 Endpoint', value: '/api/log', inline: true },
+        { name: '📊 Details', value: safeJson(data.details || {}), inline: false }
+      ],
+      timestamp: new Date().toISOString(),
+      footer: { text: 'Ayan Photography • Security Monitor' }
     });
   } catch (_) {}
+}
+
+function getEventCategory(event, severity) {
+  if (severity !== 'INFO') return 'security';
+  if (event === 'support_request') return 'support';
+  if (['package_select', 'booking_checkout_open'].includes(event)) return 'booking';
+  return 'visits';
+}
+
+function fingerprintIp(ip) {
+  return crypto.createHash('sha256')
+    .update(`${process.env.SECURITY_ALERT_SALT || 'ayan-security'}:${ip}`)
+    .digest('hex').slice(0, 12);
 }
 
 function buildVisitorEmbed({ req, requestId, eventCount, ip, page, approximateLocation, details }) {
@@ -198,6 +231,7 @@ function buildVisitorEmbed({ req, requestId, eventCount, ip, page, approximateLo
   const protocolValue = String(req.headers['x-forwarded-proto'] || (req.socket?.encrypted ? 'https' : 'http')).split(',')[0].trim();
   const contentType = safe(req.headers['content-type'] || 'Not provided', 80);
   const payloadSize = safe(req.headers['content-length'] || 'Not provided', 32);
+  const ipFingerprint = fingerprintIp(ip);
 
   return {
     title: 'AYAN  /  NEW WEBSITE VISITOR',
@@ -206,7 +240,7 @@ function buildVisitorEmbed({ req, requestId, eventCount, ip, page, approximateLo
     fields: [
       {
         name: '01  /  VISITOR PROFILE',
-        value: `**IP Address**\n${discordCode(ip, 100)}\n**Approximate IP Location**\n${safe(approximateLocation, 400)}`,
+        value: `**Privacy-safe IP fingerprint**\n${discordCode(ipFingerprint, 24)}\n**Approximate IP Location**\n${safe(approximateLocation, 400)}`,
         inline: false
       },
       {
@@ -390,4 +424,5 @@ function cleanupLogRateLimit(now) {
     if (active.length === 0) logRateLimit.delete(key);
     else logRateLimit.set(key, active);
   }
+  while (logRateLimit.size > 1000) logRateLimit.delete(logRateLimit.keys().next().value);
 }

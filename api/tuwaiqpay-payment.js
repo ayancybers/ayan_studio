@@ -215,6 +215,7 @@ function makeRequestId() { try { return crypto.randomUUID(); } catch (_) { retur
 function cleanupRateLimit(now) {
   if (RATE_LIMIT.size < 250) return;
   for (const [key, timestamp] of RATE_LIMIT) if (now - timestamp > 60000) RATE_LIMIT.delete(key);
+  while (RATE_LIMIT.size > 1000) RATE_LIMIT.delete(RATE_LIMIT.keys().next().value);
 }
 function setSecurityHeaders(res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');

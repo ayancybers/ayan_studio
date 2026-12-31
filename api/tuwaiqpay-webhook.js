@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { PACKAGES, calculatePricing } from '../lib/pricing.js';
 import { sendInvoiceEmail } from '../lib/server/invoice-email.js';
-import { sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
+import { getDiscordWebhookUrl, sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
 import {
   getTuwaiqPayWebhookCredentials,
   sealTuwaiqPayReceipt
@@ -159,7 +159,7 @@ function parseBookingDescription(value) {
 }
 
 async function notifyDiscord(receipt, details, req, receiptToken) {
-  const webhookUrl = String(process.env.webhookbooking || process.env.DISCORD_WEBHOOK_Booking || '').trim();
+  const webhookUrl = getDiscordWebhookUrl('booking');
   if (!webhookUrl) return;
   const baseUrl = String(process.env.APP_BASE_URL || '').trim().replace(/\/$/, '') || getRequestBaseUrl(req);
   const invoiceUrl = `${baseUrl}/invoice?provider=tuwaiqpay&receipt=${encodeURIComponent(receiptToken)}`;

@@ -1,4 +1,4 @@
-import { sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
+import { getDiscordWebhookUrl, sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
 
 const TYPE_LABELS = {
   suggestion: { ar: 'اقتراح', en: 'Suggestion' },
@@ -69,7 +69,7 @@ export default async function handler(req, res) {
   const screen = clean(body.screen, 30);
   const typeLabel = TYPE_LABELS[type][lang];
 
-  const discordWebhook = String(process.env.SUPPORT_DISCORD_WEBHOOK_URL || '').trim();
+  const discordWebhook = getDiscordWebhookUrl('support');
   const resendKey = String(process.env.RESEND_API_KEY || '').trim();
   const adminEmail = String(process.env.SUPPORT_EMAIL_TO || process.env.EMAIL_BCC || '').trim();
   const fromEmail = String(process.env.EMAIL_FROM || '').trim() || 'Ayan Photography <onboarding@resend.dev>';
@@ -161,6 +161,7 @@ function cleanupRateLimit(now) {
     if (active.length) supportRateLimit.set(key, active);
     else supportRateLimit.delete(key);
   }
+  while (supportRateLimit.size > 1000) supportRateLimit.delete(supportRateLimit.keys().next().value);
 }
 
 function setSecurityHeaders(res) {

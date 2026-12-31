@@ -97,8 +97,6 @@ export default async function handler(req, res) {
   const firstName = name.split(/\s+/)[0] || 'Customer';
   const baseUrl = getBaseUrl(req);
 
-  // Test credentials do not charge a live card, so preserve the selected
-  // package price and the same fee/tax breakdown shown in checkout.
   const sessionPricing = pricing;
 
   const metadata = {
@@ -428,7 +426,7 @@ function getBaseUrl(req) {
   return `${protocol}://${host}`;
 }
 function makeRequestId() { try { return crypto.randomUUID(); } catch (_) { return `ayan-${Date.now()}-${Math.random().toString(36).slice(2,10)}`; } }
-function cleanupRateLimit(now) { if (recentRequests.size < 250) return; for (const [key, timestamp] of recentRequests) if (now - timestamp > 60000) recentRequests.delete(key); }
+function cleanupRateLimit(now) { if (recentRequests.size < 250) return; for (const [key, timestamp] of recentRequests) if (now - timestamp > 60000) recentRequests.delete(key); while (recentRequests.size > 1000) recentRequests.delete(recentRequests.keys().next().value); }
 function timeoutSignal(ms) { return typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ms) : undefined; }
 function setSecurityHeaders(res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');

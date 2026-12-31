@@ -1,7 +1,7 @@
 import { sendInvoiceEmail } from '../lib/server/invoice-email.js';
 import crypto from 'node:crypto';
 import { handleTabbyAuthorizedWebhook } from './tabby-payment.js';
-import { sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
+import { getDiscordWebhookUrl, sendDiscordErrorAlert, sendDiscordSecurityAlert } from '../lib/server/discord-alerts.js';
 
 const notifiedPayments = globalThis.__ayanTabbyNotifiedPayments || new Set();
 globalThis.__ayanTabbyNotifiedPayments = notifiedPayments;
@@ -66,7 +66,7 @@ async function notifyInvoiceEmail(payload, paymentId, req) {
 }
 
 async function notifyDiscord(payload, paymentId) {
-  const webhookUrl = process.env.webhookbooking || process.env.DISCORD_WEBHOOK_Booking;
+  const webhookUrl = getDiscordWebhookUrl('booking');
   if (!webhookUrl) return;
   const meta = payload.meta || {};
   const baseUrl = String(process.env.APP_BASE_URL || '').replace(/\/$/, '');

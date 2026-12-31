@@ -168,6 +168,6 @@ function sameOrigin(req) { const origin = req.headers.origin; if (!origin) retur
 function getBaseUrl(req) { const configured = String(process.env.APP_BASE_URL || '').trim().replace(/\/$/, ''); if (configured) return configured; return `https://${String(req.headers.host || '').split(',')[0]}`; }
 function limit(value, max = 1000) { return String(value ?? '').trim().slice(0, max); }
 function makeRequestId() { try { return crypto.randomUUID(); } catch { return `ayan-${Date.now()}-${Math.random().toString(36).slice(2,10)}`; } }
-function cleanupRateLimit(now) { if (recentRequests.size < 250) return; for (const [key, timestamp] of recentRequests) if (now - timestamp > 60000) recentRequests.delete(key); }
+function cleanupRateLimit(now) { if (recentRequests.size < 250) return; for (const [key, timestamp] of recentRequests) if (now - timestamp > 60000) recentRequests.delete(key); while (recentRequests.size > 1000) recentRequests.delete(recentRequests.keys().next().value); }
 function setSecurityHeaders(res) { res.setHeader('Cache-Control','no-store, max-age=0'); res.setHeader('X-Content-Type-Options','nosniff'); res.setHeader('Referrer-Policy','strict-origin-when-cross-origin'); res.setHeader('X-Frame-Options','SAMEORIGIN'); }
 function timeoutSignal(ms) { return typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ms) : undefined; }
