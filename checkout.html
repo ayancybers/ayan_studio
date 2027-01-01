@@ -42,7 +42,7 @@
 
 </style>
   <link rel="stylesheet" href="refresh.css?v=200">
-  <link rel="stylesheet" href="checkout-redesign.css?v=2">
+<link rel="stylesheet" href="checkout-redesign.css?v=4">
 </head>
 <body class="booking-page checkout-page" data-theme="relax">
   <a class="skip-link" href="#main-content" aria-label="تجاوز إلى المحتوى / Skip to content">تجاوز إلى المحتوى</a>
@@ -114,11 +114,11 @@
             </button>
           </div>
           <div class="payment-choice-grid payment-choice-panel" id="installmentPaymentMethods" role="tabpanel" aria-labelledby="installmentPaymentTab" data-payment-category-panel="installments" hidden>
-            <button class="payment-choice payment-choice--maintenance" type="button" data-payment-method="tabby" aria-pressed="false" aria-disabled="true" disabled>
+            <button class="payment-choice payment-choice--disabled" type="button" data-payment-method="tabby" aria-pressed="false" aria-disabled="true" disabled>
               <span class="payment-choice-icon">
                 <img class="payment-brand payment-brand--large" src="assets/payments/tabby.svg?v=2" alt="Tabby" loading="lazy">
               </span>
-              <span class="payment-choice-copy"><small data-checkout-key="tabbyDescription">ادفع لاحقًا</small><small class="payment-maintenance-note" data-checkout-key="tabbyMaintenance">تابي متوقف مؤقتًا للصيانة</small></span>
+              <span class="payment-choice-copy"><small data-checkout-key="tabbyDescription">ادفع لاحقًا عبر تابي</small><small class="payment-unavailable-note" data-checkout-key="tabbyUnavailable">غير متاح حاليًا</small></span>
               <span class="payment-choice-price" data-method-total="tabby">—</span>
             </button>
             <button class="payment-choice" type="button" data-payment-method="tamara" aria-pressed="false">
@@ -149,7 +149,7 @@
     </main>
   </div>
   <script src="scripts/ui.js?v=84"></script>
-  <script src="scripts/app.js?v=160"></script>
-<script src="scripts/checkout.js?v=20"></script>
+  <script src="scripts/app.js?v=161"></script>
+  <script src="scripts/checkout.js?v=22"></script>
 </body>
 </html>

@@ -126,17 +126,17 @@ body.checkout-page .payment-category-tab {
 body.checkout-page .payment-choice {
   min-height: 76px;
 }
-body.checkout-page .payment-choice--maintenance {
-  opacity: .66;
+body.checkout-page .payment-choice--disabled {
   cursor: not-allowed;
+  opacity: .6;
 }
-body.checkout-page .payment-choice--maintenance:hover {
+body.checkout-page .payment-choice--disabled:hover {
   transform: none;
 }
-body.checkout-page .payment-choice .payment-maintenance-note {
-  color: #f2c76d;
+body.checkout-page .payment-unavailable-note {
+  color: var(--muted);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
 }
 body.checkout-page .payment-note {
   max-width: 720px;
